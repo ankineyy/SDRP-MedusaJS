@@ -1,32 +1,24 @@
-FROM node:20-slim AS base
+#######################################################################
+# Base dependencies image - install deps ONCE
+#######################################################################
+FROM node:20-slim AS deps
 
 WORKDIR /app
 
-# Ensure production defaults inside the container
-ENV NODE_ENV=production \
+ENV NODE_ENV=development \
     CI=true
 
-#######################################################################
-# Install production dependencies
-#######################################################################
-FROM base AS deps
-
 COPY package.json package-lock.json ./
 
-# Install only production dependencies for the final image
-RUN npm ci --omit=dev
-
-#######################################################################
-# Build stage
-#######################################################################
-FROM base AS build
-
-COPY package.json package-lock.json ./
-
-# Install all dependencies (including dev) to be able to build
+# Single dependency install for all later stages
 RUN npm ci
 
-# Copy the rest of the source code
+#######################################################################
+# Build stage - reuse installed node_modules
+#######################################################################
+FROM deps AS build
+
+# Copy the rest of the source code (filtered by .dockerignore)
 COPY . .
 
 # Build the Medusa project
@@ -41,7 +33,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Copy production dependencies
+# Reuse dependencies from deps stage (includes dev deps, but avoids 2nd npm ci)
 COPY --from=deps /app/node_modules ./node_modules
 
 # Copy compiled application and required config/assets
@@ -57,3 +49,5 @@ EXPOSE 9000
 
 # Start the Medusa server
 CMD ["npm", "run", "start"]
+
+
