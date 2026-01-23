@@ -1,15 +1,8 @@
-FROM node:20-slim
-
+FROM node:22-slim
 WORKDIR /app
-
 COPY . .
+RUN yarn install
 
-RUN npm i
+RUN yarn build
 
-RUN npm run build
-
-EXPOSE 9000
-
-# Start the Medusa server
-CMD ["npm", "run", "start"]
-
+CMD ["yarn", "run", "start"]
