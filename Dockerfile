@@ -1,8 +1,13 @@
 FROM node:22-slim
+
 WORKDIR /app
+
 COPY . .
-RUN npm install
 
-RUN npm run build
+RUN yarn install --immutable
 
-CMD ["npm", "run", "start"]
+RUN yarn build
+
+EXPOSE 9000
+
+CMD ["yarn", "start"]
