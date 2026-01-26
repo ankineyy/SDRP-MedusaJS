@@ -49,4 +49,21 @@ module.exports = defineConfig({
       },
     }
   },
+  admin: {
+    vite: (config) => {
+      return {
+        ...config,
+        server: {
+          ...config.server,
+          allowedHosts: [
+            "localhost",
+            ".localhost",
+            "127.0.0.1",
+            "medusa-be-dev.teknix.services", // thêm host của bạn
+          ],
+        },
+      }
+    },
+  },
+
 })
