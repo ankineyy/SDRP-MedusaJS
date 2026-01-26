@@ -3,7 +3,7 @@
 /node_modules
 /build
 /tmp
-
+.medusa/
 # Logs
 logs
 *.log
