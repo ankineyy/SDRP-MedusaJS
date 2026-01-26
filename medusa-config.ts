@@ -3,24 +3,24 @@ import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
 module.exports = defineConfig({
-  // modules: [
-  //   {
-  //     resolve: "@medusajs/medusa/caching",
-  //     options: {
-  //       providers: [
-  //         {
-  //           resolve: "@medusajs/caching-redis",
-  //           id: "caching-redis",
-  //           is_default: true,
-  //           options: {
-  //             redisUrl: process.env.REDIS_URL,
-  //           },
-  //         },
-  //       ],
-  //     },
-  //   },
-  // ],
+  modules: [
+ {
+      resolve: "@medusajs/medusa/caching",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/caching-redis",
+            id: "caching-redis",
+            is_default: true,
+            options: {
+              redisUrl: process.env.REDIS_URL,
+            },
+          },
+        ],
+      },
+    },
 
+  ],
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     http: {
