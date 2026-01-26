@@ -4,10 +4,10 @@ WORKDIR /app
 
 COPY . .
 
-RUN yarn install --immutable
+RUN npm install
 
-RUN yarn build
+RUN npm run build
 
 EXPOSE 9000
 
-CMD ["yarn", "start"]
+CMD ["npm", "run", "dev"]
