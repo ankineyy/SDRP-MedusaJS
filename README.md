@@ -73,4 +73,37 @@ Join our [Discord server](https://discord.com/invite/medusajs) to meet other com
 - [GitHub Issues](https://github.com/medusajs/medusa/issues)
 - [Twitter](https://twitter.com/medusajs)
 - [LinkedIn](https://www.linkedin.com/company/medusajs)
-- [Medusa Blog](https://medusajs.com/blog/)
+## Start Built Medusa Application
+
+To start the Medusa application after running the `build` command:
+
+> [!NOTE]
+> You need to run these steps every time you run the `build` command, since the `.medusa/server` directory is recreated each time.
+
+1. Change to the `.medusa/server` directory and install the dependencies:
+
+```bash
+cd .medusa/server && npm install
+```
+
+2. When running the application locally, make sure to copy the `.env` file from the root project's directory. In production, use system environment variables instead.
+
+```bash
+cp ../../.env .env.production
+```
+
+> [!NOTE]
+> When `NODE_ENV=production`, the Medusa application loads the environment variables from `.env.production`. Learn more in the [environment variables guide](https://docs.medusajs.com/learn/fundamentals/environment-variables).
+
+3. Set `NODE_ENV` to `production` in the system environment variable:
+
+```bash
+export NODE_ENV=production
+```
+
+4. Start the Medusa application from `.medusa/server`:
+
+```bash
+npm run start
+```
+
