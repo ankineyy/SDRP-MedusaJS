@@ -43,9 +43,7 @@ module.exports = defineConfig({
     workerMode: "shared",
     databaseDriverOptions: {
       connection: {
-        ssl: {
-          rejectUnauthorized: false,
-        },
+       ssl: false
       },
     }
   },
@@ -62,7 +60,16 @@ module.exports = defineConfig({
             "127.0.0.1",
             "medusa-be-dev.teknix.services", // thêm host của bạn
           ],
+          hmr: {
+            // HMR websocket port inside container
+            port: 5173,
+            // Port browser connects to (exposed in docker-compose.yml)
+            clientPort: 5173,
+          },
+          host: "0.0.0.0",
+          
         },
+        
       }
     },
   },
