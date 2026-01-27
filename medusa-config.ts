@@ -3,6 +3,24 @@ import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
 module.exports = defineConfig({
+  modules: [
+ {
+      resolve: "@medusajs/medusa/caching",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/caching-redis",
+            id: "caching-redis",
+            is_default: true,
+            options: {
+              redisUrl: process.env.REDIS_URL,
+            },
+          },
+        ],
+      },
+    },
+
+  ],
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     http: {
@@ -21,6 +39,32 @@ module.exports = defineConfig({
         memLevel: 8,
         threshold: 1024,
       }
+    },
+    workerMode: "shared",
+    databaseDriverOptions: {
+      connection: {
+        ssl: {
+          rejectUnauthorized: false,
+        },
+      },
     }
   },
+  admin: {
+    backendUrl: process.env.MEDUSA_BACKEND_URL,
+    vite: (config) => {
+      return {
+        ...config,
+        server: {
+          ...config.server,
+          allowedHosts: [
+            "localhost",
+            ".localhost",
+            "127.0.0.1",
+            "medusa-be-dev.teknix.services", // thêm host của bạn
+          ],
+        },
+      }
+    },
+  },
+
 })
