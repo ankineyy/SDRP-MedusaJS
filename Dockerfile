@@ -1,6 +1,6 @@
 FROM node:22-slim
 
-WORKDIR /server
+WORKDIR /app
 
 COPY . .
 
@@ -10,4 +10,4 @@ RUN npm run build
 
 EXPOSE 9000
 
-CMD ["npm", "run", "start"]
+CMD ["npm", "run", "dev"]
