@@ -1,20 +1,18 @@
-# Development Dockerfile for Medusa
-FROM node:20-alpine
+FROM node:22-slim
 
-# Set working directory
 WORKDIR /server
 
-# Copy package files and npm config
-COPY package.json package-lock.json ./
-
-# Install all dependencies using npm
+# 1. Cài dependency ở root
+COPY package*.json ./
 RUN npm install --legacy-peer-deps
 
-# Copy source code
+# 2. Copy source
 COPY . .
 
-# Expose the port Medusa runs on
-EXPOSE 9000 5173
+# 3. Build production (giả sử script build đã gọi `medusa build`)
+RUN npm run build
 
-# Start with migrations and then the development server
-ENTRYPOINT ["./start.sh"]
+EXPOSE 9000
+
+# 4. Start command theo docs: cài deps trong .medusa/server, chạy predeploy rồi start
+CMD ["sh", "-c", "cd .medusa/server && npm install && npm run predeploy && npm run start"]

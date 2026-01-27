@@ -13,7 +13,8 @@
     "medusa"
   ],
   "scripts": {
-    "build": "medusa build",
+    "build": "medusa build && npm run postbuild",
+    "postbuild": "cp -r src/data .medusa/server/src/data",
     "seed": "medusa exec ./src/scripts/seed.ts",
     "predeploy": "medusa db:migrate",
     "start": "medusa start",
