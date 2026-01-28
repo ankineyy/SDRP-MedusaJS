@@ -24,10 +24,10 @@ module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     http: {
-      storeCors: process.env.STORE_CORS || "*",
-      adminCors: process.env.ADMIN_CORS || "*",
-      authCors: process.env.AUTH_CORS || "*",
-      jwtSecret: process.env.JWT_SECRET || "supersecret",
+      storeCors: process.env.STORE_CORS || "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services",
+      adminCors: process.env.ADMIN_CORS || "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services",
+      authCors: process.env.AUTH_CORS || "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services",
+      jwtSecret: process.env.JWT_SECRET || "supersecr et",
       cookieSecret: process.env.COOKIE_SECRET || "supersecret",
       authMethodsPerActor: {
         user: ["emailpass", "tma"],
