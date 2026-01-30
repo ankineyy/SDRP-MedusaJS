@@ -38,6 +38,15 @@ module.exports = defineConfig({
         ],
       },
     },
+    {
+      resolve: "./src/modules/system-notifications",
+    },
+    {
+      resolve: "./src/modules/ably",
+    },
+    {
+      resolve: "./src/modules/subscribers",
+    }
   ],
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
