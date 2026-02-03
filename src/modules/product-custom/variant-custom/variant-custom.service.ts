@@ -1,4 +1,4 @@
-import { container } from "@medusajs/framework"
+import { container, MedusaRequest } from "@medusajs/framework"
 import { MedusaService } from "@medusajs/framework/utils"
 import { getVariantAvailability } from "@medusajs/framework/utils"
 
