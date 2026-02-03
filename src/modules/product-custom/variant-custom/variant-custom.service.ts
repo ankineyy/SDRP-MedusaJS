@@ -3,7 +3,7 @@ import { MedusaService } from "@medusajs/framework/utils"
 import { getVariantAvailability } from "@medusajs/framework/utils"
 
 
-class CustomVariantsService extends MedusaService({}) {
+class VariantCustomService extends MedusaService({}) {
 
     async getVariantAvailability(salesChannelId: string, variantId: string) {
         const query = container.resolve("query")
@@ -18,4 +18,4 @@ class CustomVariantsService extends MedusaService({}) {
     }
 }
 
-export default CustomVariantsService   
+export default VariantCustomService   

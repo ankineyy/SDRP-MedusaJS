@@ -1,9 +1,9 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { variantsAvailabilityDto } from "../dto/variants-availability.dto";
 import z from "zod";
-import CustomVariantsService from "../../../../../modules/custom-variants/custom-variant.service";
 import { container } from "@medusajs/framework";
-import { CUSTOM_VARIANTS_MODULE } from "../../../../../modules/custom-variants";
+import CustomVariantsService from "../../../../../../modules/product-custom/variant-custom/variant-custom.service";
+import { VARIANT_CUSTOM_MODULE } from "../../../../../../modules/product-custom/variant-custom";
 
 
 export async function POST(
@@ -15,7 +15,7 @@ export async function POST(
 
 
 
-    const customVariantService: CustomVariantsService = container.resolve(CUSTOM_VARIANTS_MODULE);
+    const customVariantService: CustomVariantsService = container.resolve(VARIANT_CUSTOM_MODULE);
 
 
     const data = await customVariantService.getVariantAvailability(sales_channel_id, variant_id)
