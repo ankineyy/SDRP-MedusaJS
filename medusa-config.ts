@@ -46,6 +46,9 @@ module.exports = defineConfig({
     },
     {
       resolve: "./src/modules/subscribers",
+    },
+    {
+      resolve: "./src/modules/custom-variants"
     }
   ],
   projectConfig: {
