@@ -1,0 +1,62 @@
+import { container } from "@medusajs/framework";
+import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import VendorService from "../../../../../modules/vendor/vendor.service";
+import { VENDOR_MODULE } from "../../../../../modules/vendor";
+import { MedusaError, MedusaErrorTypes } from "@medusajs/framework/utils";
+import { CreateVendorSaleChannelDto } from "../dto/vendor.dto";
+import { z } from "@medusajs/framework/zod";
+import { createVendorSaleChannelWorkflow } from "../../../../../workflows";
+
+export async function GET(
+    req: MedusaRequest,
+    res: MedusaResponse
+) {
+
+    const vendor_id = req.headers["x-api-vendor"] as string
+
+    if (!vendor_id) {
+        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!")
+    }
+
+    const vendorService = container.resolve<VendorService>(VENDOR_MODULE)
+
+    await vendorService.isValidVendor(vendor_id)
+
+    const data = await vendorService.getVendorSalesChannels(vendor_id);
+
+    res.send(data);
+}
+
+
+export async function POST(
+    req: MedusaRequest & {
+        body: z.infer<typeof CreateVendorSaleChannelDto>
+    },
+    res: MedusaResponse
+) {
+
+
+    const vendor_id = req.headers["x-api-vendor"] as string
+
+    if (!vendor_id) {
+        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!")
+    }
+
+    const vendorService = container.resolve<VendorService>(VENDOR_MODULE)
+
+    await vendorService.isValidVendor(vendor_id)
+
+
+    const { name, description, is_disabled } = req.body
+
+    const data = await createVendorSaleChannelWorkflow(req.scope).run({
+        input: {
+            name,
+            description,
+            is_disabled,
+            vendor_id
+        },
+    })
+
+    res.send(data?.result?.sales_channel)
+}
