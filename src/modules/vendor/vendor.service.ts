@@ -134,6 +134,61 @@ class VendorService extends MedusaService({
         return await this.getVendorInf(vendorId, fields)
     }
 
+    async createVendor(data: {
+        name: string
+        handle?: string
+        email: string
+        logo?: string
+        phone?: string
+        address?: string
+        tax_code?: string
+        metadata?: Record<string, any>
+    }) {
+        try {
+            // Validate required fields
+            if (!data.name || !data.email) {
+                throw new MedusaError(
+                    MedusaErrorTypes.INVALID_DATA,
+                    "Name and email are required"
+                )
+            }
+
+            // Auto-generate handle if not provided
+            if (!data.handle) {
+                const slug = data.name
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '')
+                const timestamp = Date.now()
+                data.handle = `${slug}-${timestamp}`
+            }
+
+            // Create vendor
+            const vendor = await this.createVendors({
+                name: data.name,
+                handle: data.handle,
+                email: data.email,
+                logo: data.logo || null,
+                phone: data.phone || null,
+                address: data.address || null,
+                tax_code: data.tax_code || null,
+                metadata: data.metadata || {},
+            })
+
+            return {
+                status: "success",
+                data: vendor,
+                message: "Vendor created successfully",
+            }
+        } catch (error) {
+            return {
+                status: "error",
+                message: error instanceof MedusaError ? error.message : "Failed to create vendor",
+                error,
+            }
+        }
+    }
+
 }
 
 export default VendorService
