@@ -28,19 +28,50 @@ class VendorService extends MedusaService({
         }
     }
 
+    async getListVendor({ skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string }) {
+        try {
+            const query = this.getScopeQuery()
+        const { data, metadata } = await query({
+            entity: "vendor",
+            fields: ["id", "handle", "name", "logo", "address", "email", "phone", "tax_code", "metadata"],
+            filters: name
+                ? {
+                    name: {
+                        $like: `%${name}%`, // search theo name (contains)
+                    },
+                }
+                : undefined,
+            pagination: {
+                skip,
+                take,
+                order: { name: "ASC" }, // nếu muốn sort theo name
+            },
+        })
+
+        return {
+            status: "success",
+            data: data,
+            count: metadata?.count,
+            limit: metadata?.take,
+            offset: metadata?.skip,
+            message: "Get list vendor successfully",
+        }
+        } catch (error) {
+            return {
+                status: "error",
+                message: "Get list vendor failed",
+                error,
+            }
+        }
+    }
     async getVendorInf(vendorId: string, extraFields: string[] = []) {
+        try{
         const query = this.getScopeQuery()
 
         const BASE_VENDOR_FIELDS = [
-            "id",
-            "handle",
-            "name",
-            "logo",
-            "address",
-            "email",
-            "phone",
-            "tax_code",
-            "meadata",
+            "*",
+            "sales_channels.*",
+            "stock_locations.*",
         ]
         const fields = [...BASE_VENDOR_FIELDS, ...extraFields]
 
@@ -53,7 +84,18 @@ class VendorService extends MedusaService({
             }
         })
 
-        return data[0]
+        return {
+            status: "success",
+            data: data?.[0],
+            message: "Get vendor info successfully",
+        }
+        } catch (error) {
+            return {
+                status: "error",
+                message: "Get vendor info failed",
+                error,
+            }
+        }
     }
 
     async getVendorProductCategories(vendorId: string) {
