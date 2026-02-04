@@ -4,7 +4,7 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
 module.exports = defineConfig({
   modules: [
- {
+    {
       resolve: "@medusajs/medusa/caching",
       options: {
         providers: [
@@ -18,8 +18,41 @@ module.exports = defineConfig({
           },
         ],
       },
+    }, {
+      resolve: "@medusajs/medusa/file",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/file-s3",
+            id: "s3",
+            options: {
+              file_url: process.env.S3_FILE_URL,      // base URL public file (R2 public URL / domain)
+              access_key_id: process.env.S3_ACCESS_KEY_ID,
+              secret_access_key: process.env.S3_SECRET_ACCESS_KEY,
+              region: "auto",                         // Cloudflare R2 dùng "auto" [[S3 options](https://docs.medusajs.com/resources/infrastructure-modules/file/s3#register-the-s3-file-module)]
+              bucket: process.env.S3_BUCKET,
+              endpoint: process.env.S3_ENDPOINT,      // dạng https://<accountid>.r2.cloudflarestorage.com
+              // có thể thêm các option khác nếu cần
+            },
+          },
+        ],
+      },
     },
-
+    {
+      resolve: "./src/modules/system-notifications",
+    },
+    {
+      resolve: "./src/modules/ably",
+    },
+    {
+      resolve: "./src/modules/subscribers",
+    },
+    {
+      resolve: "./src/modules/product-custom/variant-custom"
+    },
+    {
+      resolve: "./src/modules/vendor"
+    }
   ],
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
@@ -31,7 +64,7 @@ module.exports = defineConfig({
       cookieSecret: process.env.COOKIE_SECRET || "supersecret",
       authMethodsPerActor: {
         user: ["emailpass", "tma"],
-        customer: ["emailpass","tma"],
+        customer: ["emailpass", "tma"],
       },
       compression: {
         enabled: true,
