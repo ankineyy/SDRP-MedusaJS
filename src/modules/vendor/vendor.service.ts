@@ -98,9 +98,53 @@ class VendorService extends MedusaService({
         }
     }
 
-    async getVendorProductCategories(vendorId: string) {
-        const fields = ["*", "product_categories.*"]
-        return await this.getVendorInf(vendorId, fields)
+    async getVendorProductCategories(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string } = {}) {
+        const query = this.getScopeQuery()
+        const fields = ["*", "product_category.*"]
+        
+        const filters: any = {
+            vendor_id: vendorId
+        }
+        
+        // Nếu có tìm kiếm theo name, query product_category trước
+        if (name) {
+            const filterSub = {
+                name: {
+                    $like: `%${name}%`
+                }
+            }
+            const { data: dataCategories } = await query({
+                entity: "product_category",
+                fields: ["id"],
+                filters: filterSub
+            })
+            // Lấy IDs và filter trong junction table
+            const categoryIds = dataCategories.map((item: any) => item.id)
+            filters.product_category_id = {
+                $in: categoryIds
+            }
+        }
+        
+        // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
+        const { data, metadata } = await query({
+            entity: "vendor_product_category", // TODO: Thay bằng tên bảng trung gian thực tế
+            fields,
+            filters,
+            pagination: {
+                skip,
+                take,
+                order: { created_at: "DESC" }
+            }
+        })
+        
+        return {
+            status: "success",
+            data: data,
+            count: metadata?.count,
+            limit: metadata?.take,
+            offset: metadata?.skip,
+            message: "Get vendor product categories successfully",
+        }
     }
 
     async getVendorProductCollection(vendorId: string) {
@@ -108,30 +152,247 @@ class VendorService extends MedusaService({
         return await this.getVendorInf(vendorId, fields)
     }
 
-    async getVendorStockLocations(vendorId: string) {
-        const fields = ["*", "stock_locations.*"]
-        return await this.getVendorInf(vendorId, fields)
+    async getVendorStockLocations(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string } = {}) {
+        const query = this.getScopeQuery()
+        const fields = ["*", "stock_location.*"]
+        
+        const filters: any = {
+            vendor_id: vendorId
+        }
+        
+        // Nếu có tìm kiếm theo name, query stock_location trước
+        if (name) {
+            const filterSub = {
+                name: {
+                    $like: `%${name}%`
+                }
+            }
+            const { data: dataLocations } = await query({
+                entity: "stock_location",
+                fields: ["id"],
+                filters: filterSub
+            })
+            const locationIds = dataLocations.map((item: any) => item.id)
+            filters.stock_location_id = {
+                $in: locationIds
+            }
+        }
+        
+        // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
+        const { data, metadata } = await query({
+            entity: "vendor_stock_location",
+            fields,
+            filters,
+            pagination: {
+                skip,
+                take,
+                order: { created_at: "DESC" }
+            }
+        })
+        
+        return {
+            status: "success",
+            data: data,
+            count: metadata?.count,
+            limit: metadata?.take,
+            offset: metadata?.skip,
+            message: "Get vendor stock locations successfully",
+        }
     }
 
-    async getVendorProductOrders(vendorId: string) {
-        const fields = ["*", "orders.*"]
-        return await this.getVendorInf(vendorId, fields)
+    async getVendorProductOrders(vendorId: string, { skip = 0, take = 10, query }: { skip?: number; take?: number; query?: string } = {}) {
+        const queryGraph = this.getScopeQuery()
+        const fields = ["*", "order.*"]
+        
+        const filters: any = {
+            vendor_id: vendorId
+        }
+        
+        // Nếu có tìm kiếm theo display_id hoặc email, query order trước
+        if (query) {
+            const filterSub = {
+                $or: [
+                    { display_id: { $like: `%${query}%` } },
+                    { email: { $like: `%${query}%` } }
+                ]
+            }
+            const { data: dataOrders } = await queryGraph({
+                entity: "order",
+                fields: ["id"],
+                filters: filterSub
+            })
+            const orderIds = dataOrders.map((item: any) => item.id)
+            filters.order_id = {
+                $in: orderIds
+            }
+        }
+        
+        // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
+        const { data, metadata } = await queryGraph({
+            entity: "vendor_order", // TODO: Thay bằng tên bảng trung gian thực tế
+            fields,
+            filters,
+            pagination: {
+                skip,
+                take,
+                order: { created_at: "DESC" }
+            }
+        })
+        
+        return {
+            status: "success",
+            data: data[0]?.order || [],
+            count: metadata?.count,
+            limit: metadata?.take,
+            offset: metadata?.skip,
+            message: "Get vendor product orders successfully",
+        }
     }
 
 
-    async getVendorProductTags(vendorId: string) {
-        const fields = ["*", "product_tags.*"]
-        return await this.getVendorInf(vendorId, fields)
+    async getVendorProductTags(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string } = {}) {
+        const query = this.getScopeQuery()
+        const fields = ["*", "product_tag.*"]
+        
+        const filters: any = {
+            vendor_id: vendorId
+        }
+        
+        // Nếu có tìm kiếm theo value, query product_tag trước
+        if (name) {
+            const filterSub = {
+                value: {
+                    $like: `%${name}%`
+                }
+            }
+            const { data: dataTags } = await query({
+                entity: "product_tag",
+                fields: ["id"],
+                filters: filterSub
+            })
+            const tagIds = dataTags.map((item: any) => item.id)
+            filters.product_tag_id = {
+                $in: tagIds
+            }
+        }
+        
+        // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
+        const { data, metadata } = await query({
+            entity: "vendor_product_tag", // TODO: Thay bằng tên bảng trung gian thực tế
+            fields,
+            filters,
+            pagination: {
+                skip,
+                take,
+                order: { created_at: "DESC" }
+            }
+        })
+        
+        return {
+            status: "success",
+            data: data,
+            count: metadata?.count,
+            limit: metadata?.take,
+            offset: metadata?.skip,
+            message: "Get vendor product tags successfully",
+        }
     }
 
-    async getVendorProductTypes(vendorId: string) {
-        const fields = ["*", "product_types.*"]
-        return await this.getVendorInf(vendorId, fields)
+    async getVendorProductTypes(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string } = {}) {
+        const query = this.getScopeQuery()
+        const fields = ["*", "product_type.*"]
+        
+        const filters: any = {
+            vendor_id: vendorId
+        }
+        
+        // Nếu có tìm kiếm theo name, query product_type trước
+        if (name) {
+            const filterSub = {
+                value: {
+                    $like: `%${name}%`
+                }
+            }
+            const { data: dataTypes } = await query({
+                entity: "product_type",
+                fields: ["id"],
+                filters: filterSub
+            })
+            const typeIds = dataTypes.map((item: any) => item.id)
+            filters.product_type_id = {
+                $in: typeIds
+            }
+        }
+        
+        // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
+        const { data, metadata } = await query({
+            entity: "vendor_product_type", // TODO: Thay bằng tên bảng trung gian thực tế
+            fields,
+            filters,
+            pagination: {
+                skip,
+                take,
+                order: { created_at: "DESC" }
+            }
+        })
+        
+        return {
+            status: "success",
+            data: data,
+            count: metadata?.count,
+            limit: metadata?.take,
+            offset: metadata?.skip,
+            message: "Get vendor product types successfully",
+        }
     }
 
-    async getVendorSalesChannels(vendorId: string) {
-        const fields = ["sales_channels.id", "sales_channels.name", "sales_channels.description", "sales_channels.is_disabled", "sales_channels.metadata"]
-        return await this.getVendorInf(vendorId, fields)
+    async getVendorSalesChannels(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string } = {}) {
+            const query = this.getScopeQuery()
+
+            const fields = ["*", "sales_channel.*"]
+
+            const filters: any = {
+                vendor_id: vendorId
+            }
+
+            // Thêm filter theo sales_channels.name nếu có
+        if (name) {
+            const filterSub = {
+                name: {
+                    $like: `%${name}%`
+                }
+            }
+            const { data: dataSalesChannels } = await query({
+                entity: "sales_channel",
+                fields: ["id"],
+                filters: filterSub
+            })
+            //then get these dataSalesChannels to find it in vendor_sales_channel, check are them belong to vendor_id
+            const salesChannelIds = dataSalesChannels.map((item: any) => item.id)
+            filters.sales_channel_id = {
+                $in: salesChannelIds
+            }
+        }
+            const { data: dataVendor, metadata } = await query({
+                entity: "vendor_sales_channel",
+                fields,
+                filters,
+                pagination: {
+                    skip,
+                    take,
+                    order: { created_at: "DESC" }
+                }
+            })
+
+            return {
+                status: "success",
+                data: dataVendor,
+                count: metadata?.count,
+                limit: metadata?.take,
+                offset: metadata?.skip,
+                message: "Get vendor sales channels successfully",
+            }
+       
     }
 
     async createVendor(data: {

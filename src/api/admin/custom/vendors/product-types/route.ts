@@ -8,12 +8,15 @@ export async function GET(
     res: MedusaResponse
 ) {
     const vendor_id = req.headers["x-api-key"] as string
+    const { name, skip, take } = req.query as { name?: string; skip?: string; take?: string }
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE)
 
-    const data = await vendorService.getVendorProductTypes(vendor_id);
-
-    res.json({
-        data
+    const data = await vendorService.getVendorProductTypes(vendor_id, {
+        name,
+        skip: skip ? parseInt(skip) : undefined,
+        take: take ? parseInt(take) : undefined
     });
+
+    res.json(data);
 }

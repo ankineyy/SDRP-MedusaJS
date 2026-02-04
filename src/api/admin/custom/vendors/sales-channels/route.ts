@@ -13,6 +13,7 @@ export async function GET(
 ) {
 
     const vendor_id = req.headers["x-api-vendor"] as string
+    const { name, skip, take } = req.query as { name?: string; skip?: string; take?: string }
 
     if (!vendor_id) {
         throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!")
@@ -22,7 +23,11 @@ export async function GET(
 
     await vendorService.isValidVendor(vendor_id)
 
-    const data = await vendorService.getVendorSalesChannels(vendor_id);
+    const data = await vendorService.getVendorSalesChannels(vendor_id, {
+        name,
+        skip: skip ? parseInt(skip) : undefined,
+        take: take ? parseInt(take) : undefined
+    });
 
     res.send(data);
 }
