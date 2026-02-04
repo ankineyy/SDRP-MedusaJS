@@ -1,5 +1,7 @@
 // src/admin/lib/sdk.ts
 import Medusa from "@medusajs/js-sdk"
+import { loadEnv } from "@medusajs/framework/utils"
+loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
 export const sdk = new Medusa({
   baseUrl: process.env.MEDUSA_BACKEND_URL || "http://localhost:9000",
@@ -7,4 +9,4 @@ export const sdk = new Medusa({
   auth: {
     type: "session",
   },
-})
+}) 
