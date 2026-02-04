@@ -84,7 +84,6 @@ module.exports = defineConfig({
     backendUrl: process.env.MEDUSA_BACKEND_URL,
     vite: (config) => {
       return {
-        ...config,
         server: {
           ...config.server,
           allowedHosts: [
