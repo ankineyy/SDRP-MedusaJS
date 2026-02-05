@@ -57,9 +57,9 @@ module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     http: {
-      storeCors: process.env.STORE_CORS!,
-      adminCors: process.env.ADMIN_CORS!,
-      authCors: process.env.AUTH_CORS!,
+      storeCors: "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services,https://sdrp.vercel.app,https://sdrp.vercel.app",
+      adminCors: "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services,https://sdrp.vercel.app,https://sdrp.vercel.app",
+      authCors: "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services,https://sdrp.vercel.app,https://sdrp.vercel.app",
       jwtSecret: process.env.JWT_SECRET || "supersecret",
       cookieSecret: process.env.COOKIE_SECRET || "supersecret",
       authMethodsPerActor: {
@@ -76,9 +76,7 @@ module.exports = defineConfig({
     workerMode: "shared",
     databaseDriverOptions: {
       connection: {
-        ssl: {
-          rejectUnauthorized: false,
-        },
+       ssl: false
       },
     }
   },
@@ -86,7 +84,6 @@ module.exports = defineConfig({
     backendUrl: process.env.MEDUSA_BACKEND_URL,
     vite: (config) => {
       return {
-        ...config,
         server: {
           ...config.server,
           allowedHosts: [
@@ -95,7 +92,16 @@ module.exports = defineConfig({
             "127.0.0.1",
             "medusa-be-dev.teknix.services", // thêm host của bạn
           ],
+          hmr: {
+            // HMR websocket port inside container
+            port: 5173,
+            // Port browser connects to (exposed in docker-compose.yml)
+            clientPort: 5173,
+          },
+          host: "0.0.0.0",
+          
         },
+        
       }
     },
   },
