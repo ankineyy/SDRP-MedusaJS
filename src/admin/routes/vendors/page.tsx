@@ -9,6 +9,7 @@ import { sdk } from "../../lib/sdk"
 import { createColumnHelper } from "@tanstack/react-table"
 import { useNavigate } from "react-router-dom"
 import { CreateVendorDrawer } from "../../components/create-vendor-drawer"
+import { Photo } from "@medusajs/icons"
 
 type Vendor = {
   id: string
@@ -37,8 +38,32 @@ const VendorsList = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
   const columns = [
+    columnHelper.accessor("logo", {
+      header: "",
+      cell: (info) => (
+        <div
+          onClick={() => navigate(`/vendors/${info.row.original.id}`)}
+          className="cursor-pointer flex items-center"
+        >
+          {info.getValue() ? (
+            <div className="h-8 w-8 rounded border border-ui-border-base bg-white shadow-sm overflow-hidden flex-shrink-0">
+              <img
+                src={info.getValue() || ""}
+                alt={info.row.original.name}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="h-8 w-8 rounded border border-ui-border-base bg-ui-bg-subtle flex items-center justify-center flex-shrink-0">
+              <Photo className="text-ui-fg-muted" />
+            </div>
+          )}
+        </div>
+      ),
+      size: 40,
+    }),
     columnHelper.accessor("name", {
-      header: "Name",
+      header: "Tên",
       cell: (info) => (
         <div
           onClick={() => navigate(`/vendors/${info.row.original.id}`)}
@@ -71,7 +96,7 @@ const VendorsList = () => {
       ),
     }),
     columnHelper.accessor("phone", {
-      header: "Phone",
+      header: "Số điện thoại",
       cell: (info) => (
         <div
           onClick={() => navigate(`/vendors/${info.row.original.id}`)}
@@ -82,7 +107,7 @@ const VendorsList = () => {
       ),
     }),
     columnHelper.accessor("tax_code", {
-      header: "Tax Code",
+      header: "Mã số thuế",
       cell: (info) => (
         <div
           onClick={() => navigate(`/vendors/${info.row.original.id}`)}
@@ -152,17 +177,17 @@ const VendorsList = () => {
       <Container className="divide-y p-0">
         <DataTable instance={table}>
           <DataTable.Toolbar className="flex flex-col items-start justify-between gap-2 md:flex-row md:items-center px-6 py-4">
-            <Heading>Vendors</Heading>
+            <Heading>Quản lý nhà cung cấp</Heading>
             <div className="flex items-center gap-2">
               <Input
                 type="search"
-                placeholder="Search vendors..."
+                placeholder="Tìm kiếm..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full md:w-64"
               />
               <Button onClick={() => setIsDrawerOpen(true)}>
-                Create Vendor
+                Tạo
               </Button>
             </div>
           </DataTable.Toolbar>
@@ -180,7 +205,7 @@ const VendorsList = () => {
 }
 
 export const config = defineRouteConfig({
-  label: "Vendors",
+  label: "Quản lý nhà cung cấp",
 })
 
 export default VendorsList

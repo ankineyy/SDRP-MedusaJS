@@ -19,3 +19,30 @@ export async function GET(
     
         res.send(data);
 }
+
+export async function PUT(
+    req: MedusaRequest,
+    res: MedusaResponse
+) {
+    const vendorService = container.resolve<VendorService>(VENDOR_MODULE)
+    const { vendorId } = req.params
+    const { name, phone, tax_code, logo } = req.body as {
+        name?: string
+        phone?: string
+        tax_code?: string
+        logo?: string
+    }
+
+    if (!vendorId) {
+        throw new Error("Vendor ID is required")
+    }
+
+    const result = await vendorService.updateVendor(vendorId, {
+        name,
+        phone,
+        tax_code,
+        logo
+    })
+
+    res.send(result)
+}

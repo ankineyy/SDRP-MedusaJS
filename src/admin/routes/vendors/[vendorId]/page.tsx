@@ -1,9 +1,13 @@
 // src/admin/routes/vendors/[vendorId]/page.tsx
-import { Container, Heading, Badge, Text } from "@medusajs/ui"
+import { Container, Heading, Badge, Text, DropdownMenu, Button } from "@medusajs/ui"
 import { useParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { sdk } from "../../../lib/sdk"
 import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { EllipsisHorizontal, Photo } from "@medusajs/icons"
+import { useState } from "react"
+import { LinkVendorAccountDrawer } from "../../../components/link-vendor-account-drawer"
+import { CreateVendorDrawer } from "../../../components/create-vendor-drawer"
 
 type SalesChannel = {
   id: string
@@ -16,6 +20,13 @@ type StockLocation = {
   id: string
   name: string
   address: any
+}
+
+type User = {
+  id: string
+  email: string
+  first_name?: string
+  last_name?: string
 }
 
 type Vendor = {
@@ -33,6 +44,7 @@ type Vendor = {
   deleted_at: string | null
   sales_channels?: SalesChannel[]
   stock_locations?: StockLocation[]
+  user?: User
 }
 
 type VendorDetailResponse = {
@@ -43,6 +55,8 @@ type VendorDetailResponse = {
 
 const VendorDetailsPage = () => {
   const { vendorId } = useParams()
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false)
 
   const { data, isLoading, error } = useQuery<VendorDetailResponse>({
     queryKey: ["vendor", vendorId],
@@ -81,11 +95,52 @@ const VendorDetailsPage = () => {
       <Container className="divide-y p-0">
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
+            {/* Logo or Icon Placeholder */}
+            <div className="flex-shrink-0">
+              {vendor.logo ? (
+                <img
+                  src={vendor.logo}
+                  alt={vendor.name}
+                  className="h-12 w-12 rounded-lg object-cover"
+                />
+              ) : (
+                <div className="h-12 w-12 rounded-lg bg-ui-bg-subtle flex items-center justify-center">
+                  <Photo className="text-ui-fg-muted" />
+                </div>
+              )}
+            </div>
             <Heading level="h2">{vendor.name}</Heading>
             <Badge size="small" color="grey">
               {vendor.handle}
             </Badge>
+            {vendor.user?.id ? (
+              <Badge size="small" color="green">
+                Đã liên kết tài khoản
+              </Badge>
+            ) : (
+              <Badge size="small" color="grey">
+                Chưa liên kết
+              </Badge>
+            )}
           </div>
+          <DropdownMenu>
+            <DropdownMenu.Trigger asChild>
+              <Button variant="transparent" size="small">
+                <EllipsisHorizontal />
+              </Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content>
+              <DropdownMenu.Item onClick={() => setIsEditDrawerOpen(true)}>
+                Chỉnh sửa
+              </DropdownMenu.Item>
+              <DropdownMenu.Item 
+                onClick={() => setIsDrawerOpen(true)}
+                disabled={!!vendor.user?.id}
+              >
+                Liên kết tài khoản
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu>
         </div>
 
         <div className="px-6 py-4">
@@ -217,6 +272,28 @@ const VendorDetailsPage = () => {
           </div>
         </Container>
       )}
+
+      {/* Link Account Drawer */}
+      <LinkVendorAccountDrawer
+        open={isDrawerOpen}
+        onOpenChange={setIsDrawerOpen}
+        vendorId={vendorId || ""}
+        vendorEmail={vendor.email}
+      />
+
+      {/* Edit Vendor Drawer */}
+      <CreateVendorDrawer
+        open={isEditDrawerOpen}
+        onOpenChange={setIsEditDrawerOpen}
+        mode="edit"
+        vendorData={{
+          id: vendor.id,
+          name: vendor.name,
+          phone: vendor.phone,
+          tax_code: vendor.tax_code,
+          logo: vendor.logo,
+        }}
+      />
     </div>
   )
 }
