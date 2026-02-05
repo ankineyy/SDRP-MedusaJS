@@ -34,7 +34,6 @@ export const CreateVendorProductCategoriesDto = z.object({
 
 export const CreateVendorProductTagDto = z.object({
     value: z.string(),
-    metadata: z.object({}).default({})
 });
 
 export const CreateVendorProductTypeDto = z.object({
