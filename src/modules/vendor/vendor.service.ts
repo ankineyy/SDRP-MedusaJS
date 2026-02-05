@@ -38,16 +38,6 @@ class VendorService extends MedusaService({
         return `${slug}-${timestamp}`;
     }
 
-    // Helper method to generate handle from name
-    private generateHandle(name: string): string {
-        const slug = name
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '');
-        const timestamp = Date.now();
-        return `${slug}-${timestamp}`;
-    }
-
     async getListVendor({ skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string; }) {
         try {
             const query = this.getScopeQuery();
