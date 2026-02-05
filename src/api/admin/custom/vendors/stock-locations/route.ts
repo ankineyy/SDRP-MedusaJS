@@ -12,16 +12,16 @@ export async function GET(
     res: MedusaResponse
 ) {
 
-    const vendor_id = req.headers["x-api-vendor"] as string
-    const { name, skip, take } = req.query as { name?: string; skip?: string; take?: string }
+    const vendor_id = req.headers["x-api-vendor"] as string;
+    const { name, skip, take } = req.query as { name?: string; skip?: string; take?: string; };
 
     if (!vendor_id) {
-        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!")
+        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
     }
 
-    const vendorService = container.resolve<VendorService>(VENDOR_MODULE)
+    const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 
-    await vendorService.isValidVendor(vendor_id)
+    await vendorService.isValidVendor(vendor_id);
 
     const data = await vendorService.getVendorStockLocations(vendor_id, {
         name,
@@ -35,34 +35,44 @@ export async function GET(
 
 export async function POST(
     req: MedusaRequest & {
-        body: z.infer<typeof CreateVendorStockLocationDto>
+        body: z.infer<typeof CreateVendorStockLocationDto>;
     },
     res: MedusaResponse
 ) {
+    try {
+        const vendor_id = req.headers["x-api-vendor"] as string;
+
+        if (!vendor_id) {
+            throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
+        }
+
+        const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
+
+        await vendorService.isValidVendor(vendor_id);
 
 
-    const vendor_id = req.headers["x-api-vendor"] as string
+        const { name, address, address_id, metadata } = req.body;
 
-    if (!vendor_id) {
-        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!")
+        const data = await createVendorStockLocationWorkflow(req.scope).run({
+            input: {
+                name,
+                address,
+                address_id: address_id ?? null,
+                metadata: metadata ?? null,
+                vendor_id
+            },
+        });
+
+        res.status(200).json({
+            status: "success",
+            message: "Stock-location created successfully",
+            data: data?.result?.stock_location
+        });
+    } catch (error) {
+        res.status(400).json({
+            status: "error",
+            message: error instanceof Error ? error.message : "Failed to create stock-location",
+            error,
+        });
     }
-
-    const vendorService = container.resolve<VendorService>(VENDOR_MODULE)
-
-    await vendorService.isValidVendor(vendor_id)
-
-
-    const { name, address, address_id, metadata } = req.body
-
-    const data = await createVendorStockLocationWorkflow(req.scope).run({
-        input: {
-            name,
-            address,
-            address_id: address_id ?? null,
-            metadata: metadata ?? null,
-            vendor_id
-        },
-    })
-
-    res.send(data?.result?.stock_location)
 }

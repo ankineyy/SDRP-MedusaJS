@@ -262,3 +262,15 @@
 //     .toUpperCase() // Chuyển thành chữ hoa
 //     .replace(/[^A-Z0-9]/g, ""); // Chỉ giữ lại chữ cái và số
 // };
+
+const createHanlde = (name: string) => {
+    const slug = name.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    const timestamp = Date.now();
+    return `${slug}-${timestamp}`;
+};
+
+export {
+    createHanlde
+};

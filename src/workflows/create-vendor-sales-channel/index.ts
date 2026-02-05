@@ -1,21 +1,21 @@
 import {
     createWorkflow,
     WorkflowResponse,
-} from "@medusajs/framework/workflows-sdk"
+} from "@medusajs/framework/workflows-sdk";
 import {
     createRemoteLinkStep,
     createSalesChannelsWorkflow,
-} from "@medusajs/medusa/core-flows"
-import { Modules } from "@medusajs/framework/utils"
-import { WorkflowName } from "../../enums/workflow.enum"
-import { VENDOR_MODULE } from "../../modules/vendor"
+} from "@medusajs/medusa/core-flows";
+import { Modules } from "@medusajs/framework/utils";
+import { WorkflowName } from "../../enums/workflow.enum";
+import { VENDOR_MODULE } from "../../modules/vendor";
 
 type WorkflowInput = {
-    name: string
-    description: string | null
-    is_disabled: boolean
-    vendor_id: string
-}
+    name: string;
+    description: string | null;
+    is_disabled: boolean;
+    vendor_id: string;
+};
 
 export const createVendorSaleChannelWorkflow = createWorkflow(
     WorkflowName.CREATE_VENDOR_SALE_CHANNEL,
@@ -30,7 +30,7 @@ export const createVendorSaleChannelWorkflow = createWorkflow(
                     }
                 ],
             },
-        })
+        });
 
         createRemoteLinkStep([
             {
@@ -41,10 +41,10 @@ export const createVendorSaleChannelWorkflow = createWorkflow(
                     sales_channel_id: createdVendorSaleChannel[0].id,
                 },
             },
-        ])
+        ]);
 
         return new WorkflowResponse({
             sales_channel: createdVendorSaleChannel[0],
-        })
+        });
     }
-)
+);

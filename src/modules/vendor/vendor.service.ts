@@ -128,7 +128,8 @@ class VendorService extends MedusaService({
         // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
         const { data, metadata } = await query({
             entity: "vendor_product_category", // TODO: Thay bằng tên bảng trung gian thực tế
-            fields,
+            fields: ["product_category.id", "product_category.name", "product_category.desciption", "product_category.handle", "product_category.is_active", "product_category.is_internal", "product_category.rank",
+                "product_category.metadata", "product_category.parent_category_id", "product_category.category_children.*"],
             filters,
             pagination: {
                 skip,
