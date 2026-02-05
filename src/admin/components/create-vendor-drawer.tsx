@@ -45,13 +45,15 @@ export const CreateVendorDrawer = ({ open, onOpenChange, mode = "create", vendor
       if (!formData.name.trim()) {
         newErrors.name = "Name is required"
       }
-      if (!formData.email.trim()) {
+      
+      // Only validate email in create mode
+      if (mode === "create" && !formData.email.trim()) {
         newErrors.email = "Email is required"
       }
 
-      // Validate JSON metadata
+      // Validate JSON metadata (only in create mode)
       let parsedMetadata = {}
-      if (formData.metadata.trim()) {
+      if (mode === "create" && formData.metadata.trim()) {
         try {
           parsedMetadata = JSON.parse(formData.metadata)
         } catch {
@@ -116,11 +118,14 @@ export const CreateVendorDrawer = ({ open, onOpenChange, mode = "create", vendor
           tax_code: "",
           metadata: "{}",
         })
-        // Invalidate vendors query to refetch
+        // Invalidate queries to refetch
         queryClient.invalidateQueries({ queryKey: ["vendors"] })
+        if (mode === "edit" && vendorData) {
+          queryClient.invalidateQueries({ queryKey: ["vendor", vendorData.id] })
+        }
         onOpenChange(false)
       } else {
-        toast.error("Failed to create vendor", {
+        toast.error(mode === "edit" ? "Failed to update vendor" : "Failed to create vendor", {
           description: response.message || "An error occurred",
         })
       }
