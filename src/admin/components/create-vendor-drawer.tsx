@@ -1,25 +1,35 @@
 // src/admin/components/create-vendor-drawer.tsx
-import { Button, Drawer, Heading, Input, Label, Textarea } from "@medusajs/ui"
+import { Button, Drawer, Heading, Input, Label, Textarea, toast } from "@medusajs/ui"
 import { useState } from "react"
 import { sdk } from "../lib/sdk"
 import { useQueryClient } from "@tanstack/react-query"
 
+type VendorData = {
+  id: string
+  name: string
+  phone: string | null
+  tax_code: string | null
+  logo: string | null
+}
+
 type CreateVendorDrawerProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  mode?: "create" | "edit"
+  vendorData?: VendorData
 }
 
-export const CreateVendorDrawer = ({ open, onOpenChange }: CreateVendorDrawerProps) => {
+export const CreateVendorDrawer = ({ open, onOpenChange, mode = "create", vendorData }: CreateVendorDrawerProps) => {
   const queryClient = useQueryClient()
   const [isLoading, setIsLoading] = useState(false)
   const [formData, setFormData] = useState({
-    name: "",
+    name: vendorData?.name || "",
     handle: "",
     email: "",
-    logo: "",
-    phone: "",
+    logo: vendorData?.logo || "",
+    phone: vendorData?.phone || "",
     address: "",
-    tax_code: "",
+    tax_code: vendorData?.tax_code || "",
     metadata: "{}",
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -55,22 +65,46 @@ export const CreateVendorDrawer = ({ open, onOpenChange }: CreateVendorDrawerPro
         return
       }
 
-      // Create vendor
-      const response = await sdk.client.fetch("/admin/custom/vendors", {
-        method: "POST",
-        body: {
-          name: formData.name,
-          handle: formData.handle || undefined,
-          email: formData.email,
-          logo: formData.logo || undefined,
-          phone: formData.phone || undefined,
-          address: formData.address || undefined,
-          tax_code: formData.tax_code || undefined,
-          metadata: parsedMetadata,
-        },
-      }) as { status: string; data?: any; message?: string }
+      let response
+      if (mode === "edit" && vendorData) {
+        // Update vendor
+        response = await sdk.client.fetch(`/admin/custom/vendors/${vendorData.id}`, {
+          method: "PUT",
+          body: {
+            name: formData.name,
+            phone: formData.phone || null,
+            tax_code: formData.tax_code || null,
+            logo: formData.logo || null,
+          },
+        }) as { status: string; data?: any; message?: string }
+      } else {
+        // Create vendor
+        response = await sdk.client.fetch("/admin/custom/vendors", {
+          method: "POST",
+          body: {
+            name: formData.name,
+            handle: formData.handle || undefined,
+            email: formData.email,
+            logo: formData.logo || undefined,
+            phone: formData.phone || undefined,
+            address: formData.address || undefined,
+            tax_code: formData.tax_code || undefined,
+            metadata: parsedMetadata,
+          },
+        }) as { status: string; data?: any; message?: string }
+      }
 
       if (response.status === "success") {
+        // Show success toast
+        toast.success(
+          mode === "edit" ? "Vendor updated successfully" : "Vendor created successfully",
+          {
+            description: mode === "edit" 
+              ? `${formData.name} has been updated` 
+              : `${formData.name} has been created`,
+          }
+        )
+        
         // Reset form
         setFormData({
           name: "",
@@ -86,10 +120,14 @@ export const CreateVendorDrawer = ({ open, onOpenChange }: CreateVendorDrawerPro
         queryClient.invalidateQueries({ queryKey: ["vendors"] })
         onOpenChange(false)
       } else {
-        setErrors({ general: response.message || "Failed to create vendor" })
+        toast.error("Failed to create vendor", {
+          description: response.message || "An error occurred",
+        })
       }
     } catch (error) {
-      setErrors({ general: error instanceof Error ? error.message : "Failed to create vendor" })
+      toast.error("Failed to create vendor", {
+        description: error instanceof Error ? error.message : "An unexpected error occurred",
+      })
     } finally {
       setIsLoading(false)
     }
@@ -99,19 +137,14 @@ export const CreateVendorDrawer = ({ open, onOpenChange }: CreateVendorDrawerPro
     <Drawer open={open} onOpenChange={onOpenChange}>
       <Drawer.Content>
         <Drawer.Header>
-          <Heading>Create Vendor</Heading>
+          <Heading>{mode === "edit" ? "Chỉnh sửa nhà cung cấp" : "Tạo mới nhà cung cấp"}</Heading>
         </Drawer.Header>
-        <Drawer.Body className="p-6">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {errors.general && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-                {errors.general}
-              </div>
-            )}
+        <Drawer.Body className="overflow-y-auto">
+          <form id="create-vendor-form" onSubmit={handleSubmit} className="flex flex-col gap-4 p-6">
 
             <div>
               <Label htmlFor="name" className="mb-2">
-                Name <span className="text-red-500">*</span>
+                Tên <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
@@ -122,34 +155,38 @@ export const CreateVendorDrawer = ({ open, onOpenChange }: CreateVendorDrawerPro
               {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
             </div>
 
-            <div>
-              <Label htmlFor="handle" className="mb-2">
-                Handle
-              </Label>
-              <Input
-                id="handle"
-                value={formData.handle}
-                onChange={(e) => setFormData({ ...formData, handle: e.target.value })}
-                placeholder="Auto-generated if empty"
-              />
-              <p className="text-sm text-ui-fg-subtle mt-1">
-                Leave empty to auto-generate from name
-              </p>
-            </div>
+            {mode === "create" && (
+              <div>
+                <Label htmlFor="handle" className="mb-2">
+                  Handle
+                </Label>
+                <Input
+                  id="handle"
+                  value={formData.handle}
+                  onChange={(e) => setFormData({ ...formData, handle: e.target.value })}
+                  placeholder="Auto-generated if empty"
+                />
+                <p className="text-sm text-ui-fg-subtle mt-1">
+                  Tự động tạo nếu để trống
+                </p>
+              </div>
+            )}
 
-            <div>
-              <Label htmlFor="email" className="mb-2">
-                Email <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="vendor@example.com"
-              />
-              {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
-            </div>
+            {mode === "create" && (
+              <div>
+                <Label htmlFor="email" className="mb-2">
+                  Email <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="vendor@example.com"
+                />
+                {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
+              </div>
+            )}
 
             <div>
               <Label htmlFor="logo" className="mb-2">
@@ -176,21 +213,8 @@ export const CreateVendorDrawer = ({ open, onOpenChange }: CreateVendorDrawerPro
             </div>
 
             <div>
-              <Label htmlFor="address" className="mb-2">
-                Address
-              </Label>
-              <Textarea
-                id="address"
-                value={formData.address}
-                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                placeholder="Enter vendor address"
-                rows={3}
-              />
-            </div>
-
-            <div>
               <Label htmlFor="tax_code" className="mb-2">
-                Tax Code
+                Mã số thuế
               </Label>
               <Input
                 id="tax_code"
@@ -200,36 +224,56 @@ export const CreateVendorDrawer = ({ open, onOpenChange }: CreateVendorDrawerPro
               />
             </div>
 
-            <div>
-              <Label htmlFor="metadata" className="mb-2">
-                Metadata (JSON)
-              </Label>
-              <Textarea
-                id="metadata"
-                value={formData.metadata}
-                onChange={(e) => setFormData({ ...formData, metadata: e.target.value })}
-                placeholder='{"key": "value"}'
-                rows={4}
-                className="font-mono text-sm"
-              />
-              {errors.metadata && <p className="text-red-500 text-sm mt-1">{errors.metadata}</p>}
-            </div>
+            {mode === "create" && (
+              <>
+                <div>
+                  <Label htmlFor="address" className="mb-2">
+                    Address
+                  </Label>
+                  <Textarea
+                    id="address"
+                    value={formData.address}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    placeholder="Enter vendor address"
+                    rows={3}
+                  />
+                </div>
 
-            <div className="flex gap-2 justify-end mt-4">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => onOpenChange(false)}
-                disabled={isLoading}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" isLoading={isLoading}>
-                Create Vendor
-              </Button>
-            </div>
+                <div>
+                  <Label htmlFor="metadata" className="mb-2">
+                    Metadata (JSON)
+                  </Label>
+                  <Textarea
+                    id="metadata"
+                    value={formData.metadata}
+                    onChange={(e) => setFormData({ ...formData, metadata: e.target.value })}
+                    placeholder='{"key": "value"}'
+                    rows={4}
+                    className="font-mono text-sm"
+                  />
+                  {errors.metadata && <p className="text-red-500 text-sm mt-1">{errors.metadata}</p>}
+                </div>
+              </>
+            )}
           </form>
         </Drawer.Body>
+        <Drawer.Footer>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => onOpenChange(false)}
+            disabled={isLoading}
+          >
+            Hủy
+          </Button>
+          <Button 
+            type="submit" 
+            form="create-vendor-form"
+            isLoading={isLoading}
+          >
+            {mode === "edit" ? "Cập nhật" : "Tạo mới"}
+          </Button>
+        </Drawer.Footer>
       </Drawer.Content>
     </Drawer>
   )

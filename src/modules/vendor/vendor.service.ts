@@ -72,6 +72,7 @@ class VendorService extends MedusaService({
             "*",
             "sales_channels.*",
             "stock_locations.*",
+            "user.*"
         ]
         const fields = [...BASE_VENDOR_FIELDS, ...extraFields]
 
@@ -445,6 +446,44 @@ class VendorService extends MedusaService({
             return {
                 status: "error",
                 message: error instanceof MedusaError ? error.message : "Failed to create vendor",
+                error,
+            }
+        }
+    }
+    
+
+    async updateVendor(vendorId: string, data: {
+        name?: string
+        phone?: string
+        tax_code?: string
+        logo?: string
+    }) {
+        try {
+            // Validate vendor exists
+            await this.isValidVendor(vendorId)
+
+            // Prepare update data
+            const updateData: any = {}
+            if (data.name !== undefined) updateData.name = data.name
+            if (data.phone !== undefined) updateData.phone = data.phone || null
+            if (data.tax_code !== undefined) updateData.tax_code = data.tax_code || null
+            if (data.logo !== undefined) updateData.logo = data.logo || null
+
+            // Update vendor
+            const vendor = await this.updateVendors({
+                id: vendorId,
+                ...updateData
+            })
+
+            return {
+                status: "success",
+                data: vendor,
+                message: "Vendor updated successfully",
+            }
+        } catch (error) {
+            return {
+                status: "error",
+                message: error instanceof MedusaError ? error.message : "Failed to update vendor",
                 error,
             }
         }
