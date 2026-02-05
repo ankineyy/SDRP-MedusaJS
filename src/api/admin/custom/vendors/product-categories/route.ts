@@ -6,8 +6,8 @@ import { VENDOR_MODULE } from "../../../../../modules/vendor";
 import { ProductQueryDto } from "../../products/dto/products-query.dto";
 import { z } from "@medusajs/framework/zod";
 import { CreateVendorProductCategoriesDto } from "../dto/vendor.dto";
-import { createVendorProductCategoriesWorkflow } from "../../../../../workflows/create-vendor-product-categories";
 import { createHanlde } from "../../../../../utils";
+import { createVendorProductCategoriesWorkflow } from "../../../../../workflows";
 
 export async function GET(
     req: MedusaRequest & { query: z.infer<typeof ProductQueryDto>; },
@@ -67,8 +67,6 @@ export async function POST(
             data: data?.result?.product_categories
         });
     } catch (error) {
-        console.log(error);
-
         res.status(400).json({
             status: "error",
             message: error instanceof Error ? error.message : "Failed to create product-categories",

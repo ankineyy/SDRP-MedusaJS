@@ -5,7 +5,7 @@ import { VENDOR_MODULE } from "../../../../../modules/vendor";
 import { MedusaError, MedusaErrorTypes } from "@medusajs/framework/utils";
 import { CreateVendorStockLocationDto } from "../dto/vendor.dto";
 import { z } from "@medusajs/framework/zod";
-import { createVendorStockLocationWorkflow } from "../../../../../workflows/create-vendor-stock-location";
+import { createVendorStockLocationWorkflow } from "../../../../../workflows/vendor/stock-location/create-vendor-stock-location";
 
 export async function GET(
     req: MedusaRequest,

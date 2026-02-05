@@ -6,5 +6,9 @@ export enum WorkflowName {
 
 export enum WorkflowStepName {
     CREATE_PRODUCT_CATEGORY_STEP = "create-product-category-step",
-    LINK_VENDOR_PRODUCT_CAETGORY_STEP = "create-product-categories-step"
+    LINK_VENDOR_PRODUCT_CAETGORY_STEP = "link-vendor-product-category-step",
+    CREATE_SALES_CHANNEL_STEP = "create-sales-channel-step",
+    LINK_VENDOR_SALES_CHANNEL_STEP = "link-vendor-sales-channel-step",
+    CREATE_STOCK_LOCATION_STEP = "create-stock-location-step",
+    LINK_VENDOR_STOCK_LOCATION_STEP = "link-vendor-stock-location-step"
 }

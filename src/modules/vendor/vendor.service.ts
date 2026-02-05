@@ -51,9 +51,11 @@ class VendorService extends MedusaService({
             return {
                 status: "success",
                 data: data,
-                count: metadata?.count,
-                limit: metadata?.take,
-                offset: metadata?.skip,
+                pagination: {
+                    count: metadata?.count,
+                    limit: metadata?.take,
+                    offset: metadata?.skip,
+                },
                 message: "Get list vendor successfully",
             };
         } catch (error) {
@@ -101,7 +103,6 @@ class VendorService extends MedusaService({
 
     async getVendorProductCategories(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string; } = {}) {
         const query = this.getScopeQuery();
-        const fields = ["*", "product_category.*"];
 
         const filters: any = {
             vendor_id: vendorId
@@ -142,21 +143,65 @@ class VendorService extends MedusaService({
         return {
             status: "success",
             data: data,
-            count: metadata?.count,
-            limit: metadata?.take,
-            offset: metadata?.skip,
+            pagination: {
+                count: metadata?.count,
+                limit: metadata?.take,
+                offset: metadata?.skip,
+            },
             message: "Get vendor product categories successfully",
         };
     }
 
-    async getVendorProductCollection(vendorId: string) {
-        const fields = ["*", "product_collections.*"];
-        return await this.getVendorInf(vendorId, fields);
+    async getVendorProductCollection(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string; } = {}) {
+        const query = this.getScopeQuery();
+
+        const filters: any = {
+            vendor_id: vendorId
+        };
+
+        if (name) {
+            const filterSub = {
+                name: {
+                    $like: `%${name}%`
+                }
+            };
+            const { data: dataCollections } = await query({
+                entity: "product_category",
+                fields: ["id"],
+                filters: filterSub
+            });
+            const collectionIds = dataCollections.map((item: any) => item.id);
+            filters.product_category_id = {
+                $in: collectionIds
+            };
+        }
+
+        const { data, metadata } = await query({
+            entity: "vendor_product_collection",
+            fields: ["product_collection.id", "product_collection.title", "product_collection.handle", "product_collection.meatadata", "product_collection.products.id"],
+            filters,
+            pagination: {
+                skip,
+                take,
+                order: { created_at: "DESC" }
+            }
+        });
+
+        return {
+            status: "success",
+            data: data,
+            pagination: {
+                count: metadata?.count,
+                limit: metadata?.take,
+                offset: metadata?.skip,
+            },
+            message: "Get vendor product collections successfully",
+        };
     }
 
     async getVendorStockLocations(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string; } = {}) {
         const query = this.getScopeQuery();
-        const fields = ["*", "stock_location.*"];
+        const fields = ["stock_location.*"];
 
         const filters: any = {
             vendor_id: vendorId
@@ -195,9 +240,11 @@ class VendorService extends MedusaService({
         return {
             status: "success",
             data: data,
-            count: metadata?.count,
-            limit: metadata?.take,
-            offset: metadata?.skip,
+            pagination: {
+                count: metadata?.count,
+                limit: metadata?.take,
+                offset: metadata?.skip,
+            },
             message: "Get vendor stock locations successfully",
         };
     }
@@ -244,9 +291,11 @@ class VendorService extends MedusaService({
         return {
             status: "success",
             data: data[0]?.order || [],
-            count: metadata?.count,
-            limit: metadata?.take,
-            offset: metadata?.skip,
+            pagination: {
+                count: metadata?.count,
+                limit: metadata?.take,
+                offset: metadata?.skip,
+            },
             message: "Get vendor product orders successfully",
         };
     }
@@ -293,9 +342,11 @@ class VendorService extends MedusaService({
         return {
             status: "success",
             data: data,
-            count: metadata?.count,
-            limit: metadata?.take,
-            offset: metadata?.skip,
+            pagination: {
+                count: metadata?.count,
+                limit: metadata?.take,
+                offset: metadata?.skip,
+            },
             message: "Get vendor product tags successfully",
         };
     }
@@ -341,9 +392,11 @@ class VendorService extends MedusaService({
         return {
             status: "success",
             data: data,
-            count: metadata?.count,
-            limit: metadata?.take,
-            offset: metadata?.skip,
+            pagination: {
+                count: metadata?.count,
+                limit: metadata?.take,
+                offset: metadata?.skip,
+            },
             message: "Get vendor product types successfully",
         };
     }
@@ -351,7 +404,7 @@ class VendorService extends MedusaService({
     async getVendorSalesChannels(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string; } = {}) {
         const query = this.getScopeQuery();
 
-        const fields = ["*", "sales_channel.*"];
+        const fields = ["sales_channel.*"];
 
         const filters: any = {
             vendor_id: vendorId
@@ -389,9 +442,11 @@ class VendorService extends MedusaService({
         return {
             status: "success",
             data: dataVendor,
-            count: metadata?.count,
-            limit: metadata?.take,
-            offset: metadata?.skip,
+            pagination: {
+                count: metadata?.count,
+                limit: metadata?.take,
+                offset: metadata?.skip,
+            },
             message: "Get vendor sales channels successfully",
         };
 

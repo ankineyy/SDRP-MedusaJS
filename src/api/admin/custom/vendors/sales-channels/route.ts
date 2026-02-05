@@ -5,7 +5,7 @@ import { VENDOR_MODULE } from "../../../../../modules/vendor";
 import { MedusaError, MedusaErrorTypes } from "@medusajs/framework/utils";
 import { CreateVendorSaleChannelDto } from "../dto/vendor.dto";
 import { z } from "@medusajs/framework/zod";
-import { createVendorSaleChannelWorkflow } from "../../../../../workflows";
+import { createVendorSalesChannelWorkflow } from "../../../../../workflows";
 
 export async function GET(
     req: MedusaRequest,
@@ -53,7 +53,7 @@ export async function POST(
 
         const { name, description, is_disabled } = req.body;
 
-        const data = await createVendorSaleChannelWorkflow(req.scope).run({
+        const data = await createVendorSalesChannelWorkflow(req.scope).run({
             input: {
                 name,
                 description,
