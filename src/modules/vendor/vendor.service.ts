@@ -28,6 +28,16 @@ class VendorService extends MedusaService({
         }
     }
 
+    // Helper method to generate handle from name
+    private generateHandle(name: string): string {
+        const slug = name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+        const timestamp = Date.now()
+        return `${slug}-${timestamp}`
+    }
+
     async getListVendor({ skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string }) {
         try {
             const query = this.getScopeQuery()
@@ -417,12 +427,7 @@ class VendorService extends MedusaService({
 
             // Auto-generate handle if not provided
             if (!data.handle) {
-                const slug = data.name
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, '-')
-                    .replace(/^-+|-+$/g, '')
-                const timestamp = Date.now()
-                data.handle = `${slug}-${timestamp}`
+                data.handle = this.generateHandle(data.name)
             }
 
             // Create vendor
@@ -464,7 +469,11 @@ class VendorService extends MedusaService({
 
             // Prepare update data
             const updateData: any = {}
-            if (data.name !== undefined) updateData.name = data.name
+            if (data.name !== undefined) {
+                updateData.name = data.name
+                // Auto-regenerate handle when name changes
+                updateData.handle = this.generateHandle(data.name)
+            }
             if (data.phone !== undefined) updateData.phone = data.phone || null
             if (data.tax_code !== undefined) updateData.tax_code = data.tax_code || null
             if (data.logo !== undefined) updateData.logo = data.logo || null
