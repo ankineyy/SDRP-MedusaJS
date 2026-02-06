@@ -1,5 +1,4 @@
-// src/api/middlewares.ts
-import { defineMiddlewares, authenticate, MedusaRequest, MedusaResponse, MedusaNextFunction } from "@medusajs/framework/http"
+import { defineMiddlewares, authenticate, MedusaRequest, MedusaResponse, MedusaNextFunction } from "@medusajs/framework/http";
 
 export default defineMiddlewares({
   routes: [
@@ -11,4 +10,4 @@ export default defineMiddlewares({
       ],
     },
   ],
-})
+});
