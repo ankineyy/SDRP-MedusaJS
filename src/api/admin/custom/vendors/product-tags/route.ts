@@ -12,12 +12,12 @@ export async function GET(
     res: MedusaResponse
 ) {
     const vendor_id = req.headers["x-api-key"] as string;
-    const { name, skip, take } = req.query as { name?: string; skip?: string; take?: string; };
+    const { q, skip, take } = req.query as { q?: string; skip?: string; take?: string; };
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 
     const data = await vendorService.getVendorProductTags(vendor_id, {
-        name,
+        q,
         skip: skip ? parseInt(skip) : undefined,
         take: take ? parseInt(take) : undefined
     });

@@ -1,7 +1,6 @@
 import { ContainerRegistrationKeys, InjectTransactionManager, MedusaContext, MedusaError, MedusaErrorTypes, MedusaService } from "@medusajs/framework/utils";
 import Vendor from "./models/vendor";
 import { container } from "@medusajs/framework";
-
 class VendorService extends MedusaService({
     Vendor,
 }) {
@@ -17,7 +16,7 @@ class VendorService extends MedusaService({
 
         const { data } = await query({
             entity: "vendor",
-            fields: ["id"],
+            fields: ["id", "user.id"],
             filters: {
                 id: vendorId
             }
@@ -26,6 +25,10 @@ class VendorService extends MedusaService({
         if (data.length < 1) {
             throw new MedusaError(MedusaErrorTypes.NOT_FOUND, "Vendor not found!");
         }
+        return {
+            vendor: data[0],
+            user: data[0].user
+        };
     }
 
     // Helper method to generate handle from name
@@ -162,26 +165,26 @@ class VendorService extends MedusaService({
         };
     }
 
-    async getVendorProductCollection(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string; } = {}) {
+    async getVendorProductCollection(vendorId: string, { skip = 0, take = 10, q }: { skip?: number; take?: number; q?: string; } = {}) {
         const query = this.getScopeQuery();
 
         const filters: any = {
             vendor_id: vendorId
         };
 
-        if (name) {
+        if (q) {
             const filterSub = {
-                name: {
-                    $like: `%${name}%`
+                title: {
+                    $like: `%${q}%`
                 }
             };
             const { data: dataCollections } = await query({
-                entity: "product_category",
+                entity: "product_collection",
                 fields: ["id"],
                 filters: filterSub
             });
             const collectionIds = dataCollections.map((item: any) => item.id);
-            filters.product_category_id = {
+            filters.product_collection_id = {
                 $in: collectionIds
             };
         }
@@ -211,7 +214,6 @@ class VendorService extends MedusaService({
 
     async getVendorStockLocations(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string; } = {}) {
         const query = this.getScopeQuery();
-        const fields = ["stock_location.*"];
 
         const filters: any = {
             vendor_id: vendorId
@@ -238,7 +240,7 @@ class VendorService extends MedusaService({
         // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
         const { data, metadata } = await query({
             entity: "vendor_stock_location",
-            fields,
+            fields: ["stock_location.*", "stock_location.address.*"],
             filters,
             pagination: {
                 skip,
@@ -311,19 +313,18 @@ class VendorService extends MedusaService({
     }
 
 
-    async getVendorProductTags(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string; } = {}) {
+    async getVendorProductTags(vendorId: string, { skip = 0, take = 10, q }: { skip?: number; take?: number; q?: string; } = {}) {
         const query = this.getScopeQuery();
-        const fields = ["*", "product_tag.*"];
 
         const filters: any = {
             vendor_id: vendorId
         };
 
         // Nếu có tìm kiếm theo value, query product_tag trước
-        if (name) {
+        if (q) {
             const filterSub = {
                 value: {
-                    $like: `%${name}%`
+                    $like: `%${q}%`
                 }
             };
             const { data: dataTags } = await query({
@@ -340,7 +341,7 @@ class VendorService extends MedusaService({
         // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
         const { data, metadata } = await query({
             entity: "vendor_product_tag", // TODO: Thay bằng tên bảng trung gian thực tế
-            fields,
+            fields: ["product_tag.*"],
             filters,
             pagination: {
                 skip,
@@ -361,19 +362,18 @@ class VendorService extends MedusaService({
         };
     }
 
-    async getVendorProductTypes(vendorId: string, { skip = 0, take = 10, name }: { skip?: number; take?: number; name?: string; } = {}) {
+    async getVendorProductTypes(vendorId: string, { skip = 0, take = 10, q }: { skip?: number; take?: number; q?: string; } = {}) {
         const query = this.getScopeQuery();
-        const fields = ["*", "product_type.*"];
 
         const filters: any = {
             vendor_id: vendorId
         };
 
         // Nếu có tìm kiếm theo name, query product_type trước
-        if (name) {
+        if (q) {
             const filterSub = {
                 value: {
-                    $like: `%${name}%`
+                    $like: `%${q}%`
                 }
             };
             const { data: dataTypes } = await query({
@@ -390,7 +390,7 @@ class VendorService extends MedusaService({
         // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
         const { data, metadata } = await query({
             entity: "vendor_product_type", // TODO: Thay bằng tên bảng trung gian thực tế
-            fields,
+            fields: ["product_type.*"],
             filters,
             pagination: {
                 skip,

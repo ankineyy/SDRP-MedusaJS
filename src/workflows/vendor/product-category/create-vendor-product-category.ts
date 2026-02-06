@@ -4,7 +4,7 @@ import {
 } from "@medusajs/framework/workflows-sdk";
 import { WorkflowName } from "../../../enums/workflow.enum";
 import { linkVendorProductCategoryStep } from "./steps/link-vendor-product-category";
-import { createProductCategoryStep } from "./steps/create-product-category";
+import { createProductCategoriesWorkflow } from "@medusajs/medusa/core-flows";
 
 type WorkflowInput = {
     name: string;
@@ -21,16 +21,25 @@ type WorkflowInput = {
 export const createVendorProductCategoriesWorkflow = createWorkflow(
     WorkflowName.CREATE_VENDOR_PRODUCT_CATEGORY,
     function (input: WorkflowInput) {
-        const category = createProductCategoryStep({
-            name: input.name,
-            description: input.description,
-            handle: input.handle,
-            is_active: input.is_active,
-            is_internal: input.is_internal,
-            parent_category_id: input.parent_category_id,
-            metadata: input.metadata,
-            rank: input.rank,
-        });
+        const createdCategories =
+            createProductCategoriesWorkflow.runAsStep({
+                input: {
+                    product_categories: [
+                        {
+                            name: input.name,
+                            description: input.description,
+                            is_active: input.is_active,
+                            is_internal: input.is_internal,
+                            rank: input.rank,
+                            handle: input.handle,
+                            metadata: input.metadata,
+                            parent_category_id: input.parent_category_id,
+                        },
+                    ],
+                },
+            });
+
+        const category = createdCategories[0];
 
         linkVendorProductCategoryStep({
             vendor_id: input.vendor_id,

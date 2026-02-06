@@ -4,7 +4,7 @@ import {
 } from "@medusajs/framework/workflows-sdk";
 import { WorkflowName } from "../../../enums/workflow.enum";
 import { linkVendorProductTypeStep } from "./steps/link-vendor-product-type";
-import { createProductTypeStep } from "./steps/create-product-type";
+import { createProductTypesWorkflow } from "@medusajs/medusa/core-flows";
 
 type WorkflowInput = {
     value: string;
@@ -14,10 +14,19 @@ type WorkflowInput = {
 export const createVendorProductTypeWorkflow = createWorkflow(
     WorkflowName.CREATE_VENDOR_PRODUCT_TYPE,
     function (input: WorkflowInput) {
-        const productType = createProductTypeStep({
-            value: input.value,
-            metadata: input.metadata,
-        });
+        const productTypes =
+            createProductTypesWorkflow.runAsStep({
+                input: {
+                    product_types: [
+                        {
+                            value: input.value,
+                            metadata: input.metadata,
+                        },
+                    ],
+                },
+            });
+
+        const productType = productTypes[0];
 
         linkVendorProductTypeStep({
             vendor_id: input.vendor_id,

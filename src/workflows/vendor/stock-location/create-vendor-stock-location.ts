@@ -4,8 +4,8 @@ import {
 } from "@medusajs/framework/workflows-sdk";
 import { WorkflowName } from "../../../enums/workflow.enum";
 import { StockLocationAddressInput } from "@medusajs/framework/types";
-import { createStockLocationstep } from "./steps/create-stock-location";
 import { linkVendorStockLocationStep } from "./steps/link-vendor-stock-location";
+import { createStockLocationsWorkflow } from "@medusajs/medusa/core-flows";
 
 
 type WorkflowInput = {
@@ -19,20 +19,27 @@ type WorkflowInput = {
 export const createVendorStockLocationWorkflow = createWorkflow(
     WorkflowName.CREATE_VENDOR_STOCK_LOCATION,
     function (input: WorkflowInput) {
-        const stock_location = createStockLocationstep({
-            name: input.name,
-            address: input.address,
-            address_id: input.address_id,
-            metadata: input.metadata,
-        });
+        const createdStockLocation =
+            createStockLocationsWorkflow.runAsStep({
+                input: {
+                    locations: [{
+                        name: input.name,
+                        address: input.address,
+                        address_id: input.address_id,
+                        metadata: input.metadata,
+                    }]
+                },
+            });
+
+        const stockLocation = createdStockLocation[0];
 
         linkVendorStockLocationStep({
             vendor_id: input.vendor_id,
-            stock_location_id: stock_location.id,
+            stock_location_id: stockLocation.id,
         });
 
         return new WorkflowResponse({
-            stock_location: stock_location,
+            stock_location: stockLocation,
         });
     }
 );

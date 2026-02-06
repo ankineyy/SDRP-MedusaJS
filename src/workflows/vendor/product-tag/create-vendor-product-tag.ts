@@ -2,9 +2,11 @@ import {
     createWorkflow,
     WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
-import { WorkflowName } from "../../../enums/workflow.enum";
-import { createProductTagStep } from "./steps/create-product-tag";
+import {
+    createProductTagsWorkflow,
+} from "@medusajs/medusa/core-flows";
 import { linkVendorProductTagStep } from "./steps/link-vendor-product-tag";
+import { WorkflowName } from "../../../enums/workflow.enum";
 
 type WorkflowInput = {
     value: string;
@@ -14,9 +16,15 @@ type WorkflowInput = {
 export const createVendorProductTagWorkflow = createWorkflow(
     WorkflowName.CREATE_VENDOR_PRODUCT_TAG,
     function (input: WorkflowInput) {
-        const productTag = createProductTagStep({
-            value: input.value,
+        const productTags = createProductTagsWorkflow.runAsStep({
+            input: {
+                product_tags: [
+                    { value: input.value },
+                ],
+            },
         });
+
+        const productTag = productTags[0];
 
         linkVendorProductTagStep({
             vendor_id: input.vendor_id,
