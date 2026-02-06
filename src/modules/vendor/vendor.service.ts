@@ -554,6 +554,26 @@ class VendorService extends MedusaService({
         }
     }
 
+    async isVendorOrder(vendorId: string, orderId: string) {
+        const query = this.getScopeQuery();
+
+        const { data } = await query({
+            entity: "vendor_order",
+            fields: ["id"],
+            filters: {
+                order_id: orderId,
+                vendor_id: vendorId
+            }
+        });
+
+        if (data.length < 1) {
+            throw new MedusaError(
+                MedusaErrorTypes.NOT_FOUND,
+                "Vendor order not found"
+            );
+        }
+    }
+
 }
 
 export default VendorService;

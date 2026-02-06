@@ -7,5 +7,3 @@ export * from "./vendor/stock-location/create-vendor-stock-location";
 export * from "./vendor/product-type/create-vendor-product-type";
 
 export * from "./vendor/product-tag/create-vendor-product-tag";
-
-export * from "./orders/edit-draft-order";
