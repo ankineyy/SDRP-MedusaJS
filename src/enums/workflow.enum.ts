@@ -4,7 +4,9 @@ export enum WorkflowName {
     CREATE_VENDOR_PRODUCT_CATEGORY = "create-vendor-product-category",
     CREATE_VENDOR_PRODUCT_TAG = "create-vendor-product-tag",
     CREATE_VENDOR_PRODUCT_TYPE = "create-vendor-product-type",
-    EDIT_DRAFT_ORDER = "edit-draft-order"
+    ADD_ITEMS_DRAFT_ORDER = "add-items-draft-order",
+    UPDATE_ITEMS_DRAFT_ORDER = "update-items-draft-order",
+    REMOVE_ITEMS_DRAFT_ORDER = "remove-items-draft-order",
 }
 
 export enum WorkflowStepName {
