@@ -1,41 +1,41 @@
 // src/admin/routes/vendors/page.tsx
-import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { Container, Heading, Input, Button } from "@medusajs/ui"
-import { useQuery } from "@tanstack/react-query"
-import { useMemo, useState, useEffect } from "react"
-import { DataTable, useDataTable } from "@medusajs/ui"
-import type { DataTablePaginationState } from "@medusajs/ui"
-import { sdk } from "../../lib/sdk"
-import { createColumnHelper } from "@tanstack/react-table"
-import { useNavigate } from "react-router-dom"
-import { CreateVendorDrawer } from "../../components/create-vendor-drawer"
-import { Photo } from "@medusajs/icons"
+import { defineRouteConfig } from "@medusajs/admin-sdk";
+import { Container, Heading, Input, Button } from "@medusajs/ui";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState, useEffect } from "react";
+import { DataTable, useDataTable } from "@medusajs/ui";
+import type { DataTablePaginationState } from "@medusajs/ui";
+import { sdk } from "../../lib/sdk";
+import { createColumnHelper } from "@tanstack/react-table";
+import { useNavigate } from "react-router-dom";
+import { CreateVendorDrawer } from "./components/create-vendor-drawer";
+import { Photo, UserGroup } from "@medusajs/icons";
 
 type Vendor = {
-  id: string
-  handle: string
-  name: string
-  logo: string | null
-  address: string
-  email: string
-  phone: string | null
-  tax_code: string | null
-}
+  id: string;
+  handle: string;
+  name: string;
+  logo: string | null;
+  address: string;
+  email: string;
+  phone: string | null;
+  tax_code: string | null;
+};
 
 type VendorsResponse = {
-  status: string
-  data: Vendor[]
-  count: number
-  limit: number
-  offset: number
-  message: string
-}
+  status: string;
+  data: Vendor[];
+  count: number;
+  limit: number;
+  offset: number;
+  message: string;
+};
 
-const columnHelper = createColumnHelper<Vendor>()
+const columnHelper = createColumnHelper<Vendor>();
 
 const VendorsList = () => {
-  const navigate = useNavigate()
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const navigate = useNavigate();
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const columns = [
     columnHelper.accessor("logo", {
@@ -117,33 +117,32 @@ const VendorsList = () => {
         </div>
       ),
     }),
-  ]
+  ];
 
-  const limit = 15
+  const limit = 15;
 
-  const [searchQuery, setSearchQuery] = useState("")
-  const [debouncedSearch, setDebouncedSearch] = useState("")
-  
-  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
   const [pagination, setPagination] = useState<DataTablePaginationState>({
     pageSize: limit,
     pageIndex: 0,
-  })
+  });
 
   // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery)
+      setDebouncedSearch(searchQuery);
       // Reset to first page when search changes
-      setPagination((prev) => ({ ...prev, pageIndex: 0 }))
-    }, 500)
+      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+    }, 500);
 
-    return () => clearTimeout(timer)
-  }, [searchQuery])
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const offset = useMemo(() => {
-    return pagination.pageIndex * limit
-  }, [pagination])
+    return pagination.pageIndex * limit;
+  }, [pagination]);
 
   const { data, isLoading } = useQuery<VendorsResponse>({
     queryKey: ["vendors", offset, limit, debouncedSearch],
@@ -156,9 +155,9 @@ const VendorsList = () => {
           ...(debouncedSearch && { name: debouncedSearch }),
         },
       }),
-  })
+  });
 
-  const vendors = data?.data || []
+  const vendors = data?.data || [];
 
   const table = useDataTable({
     columns,
@@ -170,7 +169,7 @@ const VendorsList = () => {
       onPaginationChange: setPagination,
     },
     getRowId: (row) => row.id,
-  })
+  });
 
   return (
     <>
@@ -186,7 +185,7 @@ const VendorsList = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full md:w-64"
               />
-              <Button onClick={() => setIsDrawerOpen(true)}>
+              <Button variant="secondary" onClick={() => setIsDrawerOpen(true)}>
                 Tạo
               </Button>
             </div>
@@ -195,17 +194,16 @@ const VendorsList = () => {
           <DataTable.Pagination />
         </DataTable>
       </Container>
-      
-      <CreateVendorDrawer 
-        open={isDrawerOpen} 
-        onOpenChange={setIsDrawerOpen} 
-      />
+
+      <CreateVendorDrawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen} />
     </>
-  )
-}
+  );
+};
 
 export const config = defineRouteConfig({
   label: "Quản lý nhà cung cấp",
-})
+  icon: UserGroup,
+  rank: 2,
+});
 
-export default VendorsList
+export default VendorsList;

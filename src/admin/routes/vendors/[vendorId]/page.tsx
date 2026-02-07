@@ -1,108 +1,121 @@
 // src/admin/routes/vendors/[vendorId]/page.tsx
-import { Container, Heading, Badge, Text, DropdownMenu, Button, Drawer, Input } from "@medusajs/ui"
-import { useParams } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
-import { sdk } from "../../../lib/sdk"
-import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { EllipsisHorizontal, Photo } from "@medusajs/icons"
-import { useState } from "react"
-import { LinkVendorAccountDrawer } from "../../../components/link-vendor-account-drawer"
-import { CreateVendorDrawer } from "../../../components/create-vendor-drawer"
+import {
+  Container,
+  Heading,
+  Badge,
+  Text,
+  DropdownMenu,
+  Button,
+  Drawer,
+  Input,
+  Copy,
+} from "@medusajs/ui";
+import { useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { sdk } from "../../../lib/sdk";
+import { defineRouteConfig } from "@medusajs/admin-sdk";
+import { EllipsisHorizontal, PencilSquare, Photo, User } from "@medusajs/icons";
+import { useState } from "react";
+import { LinkVendorAccountDrawer } from "../components/link-vendor-account-drawer";
+import { CreateVendorDrawer } from "../components/create-vendor-drawer";
 
 type SalesChannel = {
-  id: string
-  name: string
-  description: string | null
-  is_disabled: boolean
-}
+  id: string;
+  name: string;
+  description: string | null;
+  is_disabled: boolean;
+};
 
 type StockLocation = {
-  id: string
-  name: string
-  address: any
-}
+  id: string;
+  name: string;
+  address: any;
+};
 
 type User = {
-  id: string
-  email: string
-  first_name?: string
-  last_name?: string
-}
+  id: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+};
 
 type Vendor = {
-  id: string
-  handle: string
-  name: string
-  logo: string | null
-  address: string
-  email: string
-  phone: string | null
-  tax_code: string | null
-  metadata: Record<string, any>
-  created_at: string
-  updated_at: string
-  deleted_at: string | null
-  sales_channels?: SalesChannel[]
-  stock_locations?: StockLocation[]
-  user?: User
-}
+  id: string;
+  handle: string;
+  name: string;
+  logo: string | null;
+  address: string;
+  email: string;
+  phone: string | null;
+  tax_code: string | null;
+  metadata: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  sales_channels?: SalesChannel[];
+  stock_locations?: StockLocation[];
+  user?: User;
+};
 
 type Product = {
-  id: string
-  title: string
-  handle: string
-  status: string
-  thumbnail: string | null
+  id: string;
+  title: string;
+  handle: string;
+  status: string;
+  thumbnail: string | null;
   collection?: {
-    id: string
-    title: string
-  }
-}
+    id: string;
+    title: string;
+  };
+};
 
 type StockLocationDetail = {
-  id: string
-  name: string
-  address?: any
-  sales_channels?: SalesChannel[]
-}
+  id: string;
+  name: string;
+  address?: any;
+  sales_channels?: SalesChannel[];
+};
 
 type StockLocationDetailResponse = {
-  stock_location: StockLocationDetail
-}
+  stock_location: StockLocationDetail;
+};
 
 type ProductsResponse = {
-  products: Product[]
-  count: number
-  offset: number
-  limit: number
-}
+  products: Product[];
+  count: number;
+  offset: number;
+  limit: number;
+};
 
 type VendorDetailResponse = {
-  status: string
-  data: Vendor
-  message: string
-}
+  status: string;
+  data: Vendor;
+  message: string;
+};
 
 const VendorDetailsPage = () => {
-  const { vendorId } = useParams()
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
-  const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false)
-  const [selectedChannel, setSelectedChannel] = useState<SalesChannel | null>(null)
-  const [isChannelDrawerOpen, setIsChannelDrawerOpen] = useState(false)
-  const [productSearch, setProductSearch] = useState("")
-  const [productPage, setProductPage] = useState(0)
-  const [productLimit] = useState(5)
-  const [selectedLocation, setSelectedLocation] = useState<StockLocation | null>(null)
-  const [isLocationDrawerOpen, setIsLocationDrawerOpen] = useState(false)
-  const [salesChannelSearch, setSalesChannelSearch] = useState("")
-  const [salesChannelPage, setSalesChannelPage] = useState(0)
-  const [salesChannelLimit] = useState(5)
+  const { vendorId } = useParams();
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
+  const [selectedChannel, setSelectedChannel] = useState<SalesChannel | null>(
+    null,
+  );
+  const [isChannelDrawerOpen, setIsChannelDrawerOpen] = useState(false);
+  const [productSearch, setProductSearch] = useState("");
+  const [productPage, setProductPage] = useState(0);
+  const [productLimit] = useState(5);
+  const [selectedLocation, setSelectedLocation] =
+    useState<StockLocation | null>(null);
+  const [isLocationDrawerOpen, setIsLocationDrawerOpen] = useState(false);
+  const [salesChannelSearch, setSalesChannelSearch] = useState("");
+  const [salesChannelPage, setSalesChannelPage] = useState(0);
+  const [salesChannelLimit] = useState(5);
 
   // Helper function to format address object
   const formatAddress = (address: any): string => {
-    if (!address) return "-"
-    if (typeof address === 'string') return address
-    
+    if (!address) return "-";
+    if (typeof address === "string") return address;
+
     const parts = [
       address.address_1,
       address.address_2,
@@ -112,10 +125,10 @@ const VendorDetailsPage = () => {
       address.country_code?.toUpperCase(),
       address.postal_code,
       address.phone,
-    ].filter(Boolean)
-    
-    return parts.length > 0 ? parts.join(", ") : "-"
-  }
+    ].filter(Boolean);
+
+    return parts.length > 0 ? parts.join(", ") : "-";
+  };
 
   const { data, isLoading, error } = useQuery<VendorDetailResponse>({
     queryKey: ["vendor", vendorId],
@@ -124,73 +137,88 @@ const VendorDetailsPage = () => {
         method: "GET",
       }),
     enabled: !!vendorId,
-  })
+  });
 
   // Fetch products for selected sales channel
-  const { data: productsData, isLoading: isLoadingProducts } = useQuery<ProductsResponse>({
-    queryKey: ["channel-products", selectedChannel?.id, productPage, productSearch],
-    queryFn: async () => {
-      if (!selectedChannel?.id) return { products: [], count: 0, offset: 0, limit: productLimit }
-      
-      const offset = productPage * productLimit
-      const searchParam = productSearch ? `&q=${encodeURIComponent(productSearch)}` : ""
-      
-      const response = await sdk.client.fetch(
-        `/admin/products?limit=${productLimit}&offset=${offset}&sales_channel_id[0]=${selectedChannel.id}${searchParam}&fields=id,title,handle,status,*collection,*sales_channels,variants.id,thumbnail,-type,-options,-tags,-images,-variants`,
-        {
-          method: "GET",
-        }
-      )
-      return response as ProductsResponse
-    },
-    enabled: !!selectedChannel?.id && isChannelDrawerOpen,
-  })
+  const { data: productsData, isLoading: isLoadingProducts } =
+    useQuery<ProductsResponse>({
+      queryKey: [
+        "channel-products",
+        selectedChannel?.id,
+        productPage,
+        productSearch,
+      ],
+      queryFn: async () => {
+        if (!selectedChannel?.id)
+          return { products: [], count: 0, offset: 0, limit: productLimit };
+
+        const offset = productPage * productLimit;
+        const searchParam = productSearch
+          ? `&q=${encodeURIComponent(productSearch)}`
+          : "";
+
+        const response = await sdk.client.fetch(
+          `/admin/products?limit=${productLimit}&offset=${offset}&sales_channel_id[0]=${selectedChannel.id}${searchParam}&fields=id,title,handle,status,*collection,*sales_channels,variants.id,thumbnail,-type,-options,-tags,-images,-variants`,
+          {
+            method: "GET",
+          },
+        );
+        return response as ProductsResponse;
+      },
+      enabled: !!selectedChannel?.id && isChannelDrawerOpen,
+    });
 
   const handleChannelClick = (channel: SalesChannel) => {
-    setSelectedChannel(channel)
-    setProductSearch("")
-    setProductPage(0)
-    setIsChannelDrawerOpen(true)
-  }
+    setSelectedChannel(channel);
+    setProductSearch("");
+    setProductPage(0);
+    setIsChannelDrawerOpen(true);
+  };
 
-  const totalPages = productsData ? Math.ceil(productsData.count / productLimit) : 0
+  const totalPages = productsData
+    ? Math.ceil(productsData.count / productLimit)
+    : 0;
 
   // Fetch stock location detail with sales channels
-  const { data: locationData, isLoading: isLoadingLocation } = useQuery<StockLocationDetailResponse>({
-    queryKey: ["stock-location-detail", selectedLocation?.id],
-    queryFn: async () => {
-      if (!selectedLocation?.id) {
-        return { stock_location: { id: "", name: "", sales_channels: [] } }
-      }
-      
-      const response = await sdk.client.fetch(
-        `/admin/stock-locations/${selectedLocation.id}?fields=name,*sales_channels,*address`,
-        {
-          method: "GET",
+  const { data: locationData, isLoading: isLoadingLocation } =
+    useQuery<StockLocationDetailResponse>({
+      queryKey: ["stock-location-detail", selectedLocation?.id],
+      queryFn: async () => {
+        if (!selectedLocation?.id) {
+          return { stock_location: { id: "", name: "", sales_channels: [] } };
         }
-      )
-      return response as StockLocationDetailResponse
-    },
-    enabled: !!selectedLocation?.id && isLocationDrawerOpen,
-  })
+
+        const response = await sdk.client.fetch(
+          `/admin/stock-locations/${selectedLocation.id}?fields=name,*sales_channels,*address`,
+          {
+            method: "GET",
+          },
+        );
+        return response as StockLocationDetailResponse;
+      },
+      enabled: !!selectedLocation?.id && isLocationDrawerOpen,
+    });
 
   const handleLocationClick = (location: StockLocation) => {
-    setSelectedLocation(location)
-    setSalesChannelSearch("")
-    setSalesChannelPage(0)
-    setIsLocationDrawerOpen(true)
-  }
+    setSelectedLocation(location);
+    setSalesChannelSearch("");
+    setSalesChannelPage(0);
+    setIsLocationDrawerOpen(true);
+  };
 
   // Filter and paginate sales channels for location
-  const filteredSalesChannels = locationData?.stock_location.sales_channels?.filter(channel =>
-    channel.name.toLowerCase().includes(salesChannelSearch.toLowerCase())
-  ) || []
-  
-  const totalSalesChannelPages = Math.ceil(filteredSalesChannels.length / salesChannelLimit)
+  const filteredSalesChannels =
+    locationData?.stock_location.sales_channels?.filter((channel) =>
+      channel.name.toLowerCase().includes(salesChannelSearch.toLowerCase()),
+    ) || [];
+
+  const totalSalesChannelPages = Math.ceil(
+    filteredSalesChannels.length / salesChannelLimit,
+  );
   const paginatedSalesChannels = filteredSalesChannels.slice(
     salesChannelPage * salesChannelLimit,
-    (salesChannelPage + 1) * salesChannelLimit
-  )
+    (salesChannelPage + 1) * salesChannelLimit,
+  );
 
   if (isLoading) {
     return (
@@ -199,7 +227,7 @@ const VendorDetailsPage = () => {
           <Heading level="h2">Loading...</Heading>
         </div>
       </Container>
-    )
+    );
   }
 
   if (error || !data?.data) {
@@ -209,10 +237,10 @@ const VendorDetailsPage = () => {
           <Heading level="h2">Vendor not found</Heading>
         </div>
       </Container>
-    )
+    );
   }
 
-  const vendor = data.data
+  const vendor = data.data;
 
   return (
     <div className="flex flex-col gap-4">
@@ -255,13 +283,19 @@ const VendorDetailsPage = () => {
               </Button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Content>
-              <DropdownMenu.Item onClick={() => setIsEditDrawerOpen(true)}>
+              <DropdownMenu.Item
+                className="flex items-center gap-2"
+                onClick={() => setIsEditDrawerOpen(true)}
+              >
+                <PencilSquare className="text-ui-fg-subtle" />
                 Chỉnh sửa
               </DropdownMenu.Item>
-              <DropdownMenu.Item 
+              <DropdownMenu.Item
+                className="flex items-center gap-2"
                 onClick={() => setIsDrawerOpen(true)}
                 disabled={!!vendor.user?.id}
               >
+                <User className="text-ui-fg-subtle" />
                 Liên kết tài khoản
               </DropdownMenu.Item>
             </DropdownMenu.Content>
@@ -276,7 +310,7 @@ const VendorDetailsPage = () => {
                 <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                   Mã ID
                 </Text>
-                <Text className="text-sm">{vendor.id}</Text>
+                <Copy content={vendor.id}>{vendor.id}</Copy>
               </div>
 
               <div>
@@ -349,15 +383,21 @@ const VendorDetailsPage = () => {
             <table className="w-full">
               <thead className="border-b border-ui-border-base bg-ui-bg-subtle-hover">
                 <tr className="text-ui-fg-subtle">
-                  <th className="px-6 py-3 text-left text-sm font-medium">Kênh</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium">Mô tả</th>
-                  <th className="px-6 py-3 text-left text-sm font-medium">Trạng thái</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium">
+                    Kênh
+                  </th>
+                  <th className="px-6 py-3 text-left text-sm font-medium">
+                    Mô tả
+                  </th>
+                  <th className="px-6 py-3 text-left text-sm font-medium">
+                    Trạng thái
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border-base">
                 {vendor.sales_channels.map((channel) => (
-                  <tr 
-                    key={channel.id} 
+                  <tr
+                    key={channel.id}
                     className="hover:bg-ui-bg-subtle-hover cursor-pointer"
                     onClick={() => handleChannelClick(channel)}
                   >
@@ -373,7 +413,10 @@ const VendorDetailsPage = () => {
                       </Text>
                     </td>
                     <td className="px-6 py-4">
-                      <Badge size="small" color={channel.is_disabled ? "red" : "green"}>
+                      <Badge
+                        size="small"
+                        color={channel.is_disabled ? "red" : "green"}
+                      >
                         {channel.is_disabled ? "Disabled" : "Active"}
                       </Badge>
                     </td>
@@ -436,7 +479,9 @@ const VendorDetailsPage = () => {
       <Drawer open={isChannelDrawerOpen} onOpenChange={setIsChannelDrawerOpen}>
         <Drawer.Content>
           <Drawer.Header>
-            <Heading>{selectedChannel?.name || "Sales Channel Details"}</Heading>
+            <Heading>
+              {selectedChannel?.name || "Sales Channel Details"}
+            </Heading>
             {selectedChannel && (
               <Text className="text-sm text-ui-fg-muted font-mono mt-1">
                 ID: {selectedChannel.id}
@@ -460,7 +505,10 @@ const VendorDetailsPage = () => {
                       <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                         Trạng thái
                       </Text>
-                      <Badge size="small" color={selectedChannel.is_disabled ? "red" : "green"}>
+                      <Badge
+                        size="small"
+                        color={selectedChannel.is_disabled ? "red" : "green"}
+                      >
                         {selectedChannel.is_disabled ? "Disabled" : "Active"}
                       </Badge>
                     </div>
@@ -468,7 +516,9 @@ const VendorDetailsPage = () => {
                       <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                         Mô tả
                       </Text>
-                      <Text className="text-sm">{selectedChannel.description || "-"}</Text>
+                      <Text className="text-sm">
+                        {selectedChannel.description || "-"}
+                      </Text>
                     </div>
                   </div>
                 </div>
@@ -490,12 +540,12 @@ const VendorDetailsPage = () => {
                     placeholder="Tìm kiếm sản phẩm..."
                     value={productSearch}
                     onChange={(e) => {
-                      setProductSearch(e.target.value)
-                      setProductPage(0) // Reset to first page on search
+                      setProductSearch(e.target.value);
+                      setProductPage(0); // Reset to first page on search
                     }}
                     className="w-full"
                   />
-                  
+
                   {isLoadingProducts ? (
                     <div className="py-8 text-center">
                       <Text className="text-ui-fg-subtle">Đang tải...</Text>
@@ -505,14 +555,23 @@ const VendorDetailsPage = () => {
                       <table className="w-full">
                         <thead className="border-b border-ui-border-base bg-ui-bg-subtle-hover">
                           <tr className="text-ui-fg-subtle">
-                            <th className="px-4 py-3 text-left text-sm font-medium">Sản phẩm</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium">Collection</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium">Trạng thái</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium">
+                              Sản phẩm
+                            </th>
+                            <th className="px-4 py-3 text-left text-sm font-medium">
+                              Collection
+                            </th>
+                            <th className="px-4 py-3 text-left text-sm font-medium">
+                              Trạng thái
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-ui-border-base">
                           {productsData.products.map((product) => (
-                            <tr key={product.id} className="hover:bg-ui-bg-subtle-hover">
+                            <tr
+                              key={product.id}
+                              className="hover:bg-ui-bg-subtle-hover"
+                            >
                               <td className="px-4 py-3">
                                 <div className="flex items-center gap-3">
                                   {product.thumbnail ? (
@@ -527,8 +586,12 @@ const VendorDetailsPage = () => {
                                     </div>
                                   )}
                                   <div>
-                                    <Text className="font-medium">{product.title}</Text>
-                                    <Text className="text-xs text-ui-fg-muted">{product.handle}</Text>
+                                    <Text className="font-medium">
+                                      {product.title}
+                                    </Text>
+                                    <Text className="text-xs text-ui-fg-muted">
+                                      {product.handle}
+                                    </Text>
                                   </div>
                                 </div>
                               </td>
@@ -538,9 +601,13 @@ const VendorDetailsPage = () => {
                                 </Text>
                               </td>
                               <td className="px-4 py-3">
-                                <Badge 
-                                  size="small" 
-                                  color={product.status === "published" ? "green" : "grey"}
+                                <Badge
+                                  size="small"
+                                  color={
+                                    product.status === "published"
+                                      ? "green"
+                                      : "grey"
+                                  }
                                 >
                                   {product.status}
                                 </Badge>
@@ -560,7 +627,9 @@ const VendorDetailsPage = () => {
                             <Button
                               variant="secondary"
                               size="small"
-                              onClick={() => setProductPage(prev => Math.max(0, prev - 1))}
+                              onClick={() =>
+                                setProductPage((prev) => Math.max(0, prev - 1))
+                              }
                               disabled={productPage === 0}
                             >
                               Trước
@@ -568,7 +637,11 @@ const VendorDetailsPage = () => {
                             <Button
                               variant="secondary"
                               size="small"
-                              onClick={() => setProductPage(prev => Math.min(totalPages - 1, prev + 1))}
+                              onClick={() =>
+                                setProductPage((prev) =>
+                                  Math.min(totalPages - 1, prev + 1),
+                                )
+                              }
                               disabled={productPage >= totalPages - 1}
                             >
                               Sau
@@ -579,7 +652,9 @@ const VendorDetailsPage = () => {
                     </div>
                   ) : (
                     <div className="py-8 text-center border rounded-lg">
-                      <Text className="text-ui-fg-subtle">Không có sản phẩm nào</Text>
+                      <Text className="text-ui-fg-subtle">
+                        Không có sản phẩm nào
+                      </Text>
                     </div>
                   )}
                 </div>
@@ -587,7 +662,10 @@ const VendorDetailsPage = () => {
             )}
           </Drawer.Body>
           <Drawer.Footer>
-            <Button variant="secondary" onClick={() => setIsChannelDrawerOpen(false)}>
+            <Button
+              variant="secondary"
+              onClick={() => setIsChannelDrawerOpen(false)}
+            >
               Đóng
             </Button>
           </Drawer.Footer>
@@ -595,10 +673,15 @@ const VendorDetailsPage = () => {
       </Drawer>
 
       {/* Stock Location Detail Drawer */}
-      <Drawer open={isLocationDrawerOpen} onOpenChange={setIsLocationDrawerOpen}>
+      <Drawer
+        open={isLocationDrawerOpen}
+        onOpenChange={setIsLocationDrawerOpen}
+      >
         <Drawer.Content>
           <Drawer.Header>
-            <Heading>{selectedLocation?.name || "Stock Location Details"}</Heading>
+            <Heading>
+              {selectedLocation?.name || "Stock Location Details"}
+            </Heading>
             {selectedLocation && (
               <Text className="text-sm text-ui-fg-muted font-mono mt-1">
                 ID: {selectedLocation.id}
@@ -616,16 +699,21 @@ const VendorDetailsPage = () => {
                       <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                         Tên
                       </Text>
-                      <Text className="text-sm">{locationData.stock_location.name}</Text>
+                      <Text className="text-sm">
+                        {locationData.stock_location.name}
+                      </Text>
                     </div>
-                    {locationData.stock_location.address && typeof locationData.stock_location.address === 'object' ? (
+                    {locationData.stock_location.address &&
+                    typeof locationData.stock_location.address === "object" ? (
                       <>
                         {locationData.stock_location.address.address_1 && (
                           <div className="col-span-2">
                             <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                               Địa chỉ 1
                             </Text>
-                            <Text className="text-sm">{locationData.stock_location.address.address_1}</Text>
+                            <Text className="text-sm">
+                              {locationData.stock_location.address.address_1}
+                            </Text>
                           </div>
                         )}
                         {locationData.stock_location.address.address_2 && (
@@ -633,7 +721,9 @@ const VendorDetailsPage = () => {
                             <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                               Địa chỉ 2
                             </Text>
-                            <Text className="text-sm">{locationData.stock_location.address.address_2}</Text>
+                            <Text className="text-sm">
+                              {locationData.stock_location.address.address_2}
+                            </Text>
                           </div>
                         )}
                         {locationData.stock_location.address.company && (
@@ -641,7 +731,9 @@ const VendorDetailsPage = () => {
                             <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                               Công ty
                             </Text>
-                            <Text className="text-sm">{locationData.stock_location.address.company}</Text>
+                            <Text className="text-sm">
+                              {locationData.stock_location.address.company}
+                            </Text>
                           </div>
                         )}
                         {locationData.stock_location.address.phone && (
@@ -649,7 +741,9 @@ const VendorDetailsPage = () => {
                             <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                               Điện thoại
                             </Text>
-                            <Text className="text-sm">{locationData.stock_location.address.phone}</Text>
+                            <Text className="text-sm">
+                              {locationData.stock_location.address.phone}
+                            </Text>
                           </div>
                         )}
                         {locationData.stock_location.address.city && (
@@ -657,7 +751,9 @@ const VendorDetailsPage = () => {
                             <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                               Thành phố
                             </Text>
-                            <Text className="text-sm">{locationData.stock_location.address.city}</Text>
+                            <Text className="text-sm">
+                              {locationData.stock_location.address.city}
+                            </Text>
                           </div>
                         )}
                         {locationData.stock_location.address.province && (
@@ -665,7 +761,9 @@ const VendorDetailsPage = () => {
                             <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                               Tỉnh/Thành
                             </Text>
-                            <Text className="text-sm">{locationData.stock_location.address.province}</Text>
+                            <Text className="text-sm">
+                              {locationData.stock_location.address.province}
+                            </Text>
                           </div>
                         )}
                         {locationData.stock_location.address.country_code && (
@@ -673,7 +771,9 @@ const VendorDetailsPage = () => {
                             <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                               Quốc gia
                             </Text>
-                            <Text className="text-sm">{locationData.stock_location.address.country_code.toUpperCase()}</Text>
+                            <Text className="text-sm">
+                              {locationData.stock_location.address.country_code.toUpperCase()}
+                            </Text>
                           </div>
                         )}
                         {locationData.stock_location.address.postal_code && (
@@ -681,7 +781,9 @@ const VendorDetailsPage = () => {
                             <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
                               Mã bưu điện
                             </Text>
-                            <Text className="text-sm">{locationData.stock_location.address.postal_code}</Text>
+                            <Text className="text-sm">
+                              {locationData.stock_location.address.postal_code}
+                            </Text>
                           </div>
                         )}
                       </>
@@ -691,8 +793,9 @@ const VendorDetailsPage = () => {
                           Địa chỉ
                         </Text>
                         <Text className="text-sm">
-                          {typeof locationData.stock_location.address === 'string' 
-                            ? locationData.stock_location.address 
+                          {typeof locationData.stock_location.address ===
+                          "string"
+                            ? locationData.stock_location.address
                             : "-"}
                         </Text>
                       </div>
@@ -717,31 +820,43 @@ const VendorDetailsPage = () => {
                     placeholder="Tìm kiếm kênh..."
                     value={salesChannelSearch}
                     onChange={(e) => {
-                      setSalesChannelSearch(e.target.value)
-                      setSalesChannelPage(0) // Reset to first page on search
+                      setSalesChannelSearch(e.target.value);
+                      setSalesChannelPage(0); // Reset to first page on search
                     }}
                     className="w-full"
                   />
-                  
+
                   {isLoadingLocation ? (
                     <div className="py-8 text-center">
                       <Text className="text-ui-fg-subtle">Đang tải...</Text>
                     </div>
-                  ) : paginatedSalesChannels && paginatedSalesChannels.length > 0 ? (
+                  ) : paginatedSalesChannels &&
+                    paginatedSalesChannels.length > 0 ? (
                     <div className="overflow-x-auto border rounded-lg">
                       <table className="w-full">
                         <thead className="border-b border-ui-border-base bg-ui-bg-subtle-hover">
                           <tr className="text-ui-fg-subtle">
-                            <th className="px-4 py-3 text-left text-sm font-medium">Tên</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium">Mô tả</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium">Trạng thái</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium">
+                              Tên
+                            </th>
+                            <th className="px-4 py-3 text-left text-sm font-medium">
+                              Mô tả
+                            </th>
+                            <th className="px-4 py-3 text-left text-sm font-medium">
+                              Trạng thái
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-ui-border-base">
                           {paginatedSalesChannels.map((channel) => (
-                            <tr key={channel.id} className="hover:bg-ui-bg-subtle-hover">
+                            <tr
+                              key={channel.id}
+                              className="hover:bg-ui-bg-subtle-hover"
+                            >
                               <td className="px-4 py-3">
-                                <Text className="font-medium">{channel.name}</Text>
+                                <Text className="font-medium">
+                                  {channel.name}
+                                </Text>
                                 <Text className="text-xs text-ui-fg-muted mt-1">
                                   ID: {channel.id}
                                 </Text>
@@ -752,8 +867,8 @@ const VendorDetailsPage = () => {
                                 </Text>
                               </td>
                               <td className="px-4 py-3">
-                                <Badge 
-                                  size="small" 
+                                <Badge
+                                  size="small"
                                   color={channel.is_disabled ? "red" : "green"}
                                 >
                                   {channel.is_disabled ? "Disabled" : "Active"}
@@ -768,13 +883,18 @@ const VendorDetailsPage = () => {
                       {totalSalesChannelPages > 1 && (
                         <div className="flex items-center justify-between px-4 py-3 border-t border-ui-border-base bg-ui-bg-subtle">
                           <Text className="text-sm text-ui-fg-subtle">
-                            Trang {salesChannelPage + 1} / {totalSalesChannelPages}
+                            Trang {salesChannelPage + 1} /{" "}
+                            {totalSalesChannelPages}
                           </Text>
                           <div className="flex gap-2">
                             <Button
                               variant="secondary"
                               size="small"
-                              onClick={() => setSalesChannelPage(prev => Math.max(0, prev - 1))}
+                              onClick={() =>
+                                setSalesChannelPage((prev) =>
+                                  Math.max(0, prev - 1),
+                                )
+                              }
                               disabled={salesChannelPage === 0}
                             >
                               Trước
@@ -782,8 +902,17 @@ const VendorDetailsPage = () => {
                             <Button
                               variant="secondary"
                               size="small"
-                              onClick={() => setSalesChannelPage(prev => Math.min(totalSalesChannelPages - 1, prev + 1))}
-                              disabled={salesChannelPage >= totalSalesChannelPages - 1}
+                              onClick={() =>
+                                setSalesChannelPage((prev) =>
+                                  Math.min(
+                                    totalSalesChannelPages - 1,
+                                    prev + 1,
+                                  ),
+                                )
+                              }
+                              disabled={
+                                salesChannelPage >= totalSalesChannelPages - 1
+                              }
                             >
                               Sau
                             </Button>
@@ -793,7 +922,9 @@ const VendorDetailsPage = () => {
                     </div>
                   ) : (
                     <div className="py-8 text-center border rounded-lg">
-                      <Text className="text-ui-fg-subtle">Không có kênh bán hàng nào</Text>
+                      <Text className="text-ui-fg-subtle">
+                        Không có kênh bán hàng nào
+                      </Text>
                     </div>
                   )}
                 </div>
@@ -801,18 +932,21 @@ const VendorDetailsPage = () => {
             )}
           </Drawer.Body>
           <Drawer.Footer>
-            <Button variant="secondary" onClick={() => setIsLocationDrawerOpen(false)}>
+            <Button
+              variant="secondary"
+              onClick={() => setIsLocationDrawerOpen(false)}
+            >
               Đóng
             </Button>
           </Drawer.Footer>
         </Drawer.Content>
       </Drawer>
     </div>
-  )
-}
+  );
+};
 
 export const config = defineRouteConfig({
   label: "Vendor Details",
-})
+});
 
-export default VendorDetailsPage
+export default VendorDetailsPage;
