@@ -9,6 +9,16 @@ export const createGoodsReceiptProductStep = createStep(
         const goodsReceiptService = container.resolve<GoodsReceiptService>(GOODS_RECEIPT_MODULE);
 
         const result = await goodsReceiptService.create(input.data)
-        return new StepResponse(result)
+        
+        // Return result and ID for compensation
+        return new StepResponse(result, result.status === "success" && result.data?.id ? result.data.id : null)
+    },
+    // Compensation function: rollback by deleting created goods receipt
+    async (createdId: string | null, { container }) => {
+        if (!createdId) return
+
+        const goodsReceiptService = container.resolve<GoodsReceiptService>(GOODS_RECEIPT_MODULE)
+        
+        await goodsReceiptService.deleteGoodsReceipts([createdId])
     }
 )

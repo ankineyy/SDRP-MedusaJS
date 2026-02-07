@@ -1,69 +1,83 @@
 // src/workflows/custom-update-inventory-levels.ts
-import { createWorkflow, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
+import {
+  createWorkflow,
+  WorkflowResponse,
+  transform,
+} from "@medusajs/framework/workflows-sdk"
 import { updateInventoryLevelsWorkflow } from "@medusajs/medusa/core-flows"
+
 import { linkGoodsReceiptProductVariantStep } from "./steps/link-goods-receipt-product-variant"
 import { linkGoodsReceiptVendorStep } from "./steps/link-goods-receipt-vendor"
 import { createGoodsReceiptProductStep } from "./steps/create-goods-receipt-product"
 import { GoodsReceiptType } from "../../../../enums/model.enum"
 
-type customUpdateInventoryLevelsWorkflowInput = {
-  data: {
-    variant_id: string
-    inventory_level_id: string
-    inventory_item_id: string
-    location_id: string
-    stocked_quantity: number
-    incoming_quantity?: number
-    vendor_id: string
-  }
+type StockUpdateItem = {
+  variant_id: string
+  inventory_level_id: string
+  inventory_item_id: string
+  location_id: string
+  stocked_quantity: number
+  incoming_quantity?: number
 }
+
+type CustomUpdateInventoryLevelsWorkflowInput = {
+  data: StockUpdateItem[]
+  vendor_id: string
+}
+
 export const customUpdateInventoryLevelsWorkflow = createWorkflow(
   "custom-update-stock-quantity",
-  (input: customUpdateInventoryLevelsWorkflowInput
-  ) => {
-    const step1 = updateInventoryLevelsWorkflow.runAsStep({
+  (input: CustomUpdateInventoryLevelsWorkflowInput) => {
+    // Build updates using `transform`
+    const inventoryUpdates = transform(
+      { input },
+      ({ input }) =>
+        input.data.map((item) => ({
+          inventory_item_id: item.inventory_item_id,
+          location_id: item.location_id,
+          stocked_quantity: item.stocked_quantity,
+        }))
+    )
+
+    const inventoryLevelsResult = updateInventoryLevelsWorkflow.runAsStep({
       input: {
-        updates: [
-      {
-        id: input.data.inventory_level_id as any,
-        inventory_item_id: input.data.inventory_item_id as any,
-        location_id: input.data.location_id as any,
-        stocked_quantity: input.data.stocked_quantity as any,
-      }
-    ],
+        updates: inventoryUpdates,
       },
-    })
-    const step2 = createGoodsReceiptProductStep({
+    }) // returns InventoryLevelDTO[] [[update levels wf](https://docs.medusajs.com/resources/references/medusa-workflows/updateInventoryLevelsWorkflow#updateinventorylevelsworkflow---medusa-core-workflows-reference)]
+
+    const goodsReceiptResult = createGoodsReceiptProductStep({
       data: {
         title: "Phiếu nhập kho",
         type: GoodsReceiptType.OUTGOING,
         content: {},
-        created_by: input.data.vendor_id as any,
-        variant_id: input.data.variant_id as any,
+        created_by: input.vendor_id,
+        variant_id: "1",
         metadata: {},
-        vendor_id: input.data.vendor_id as any,
+        vendor_id: input.vendor_id,
       },
     })
-    if (!step2) {
-      return new WorkflowResponse({
-        inventory_levels: step1,
-        goods_receipt: null,
-      })
-    }
-     linkGoodsReceiptProductVariantStep({
-      goods_receipt_id: step2.data.id as any,
-      product_variant_id: input.data.variant_id as any,
+
+    const goodsReceiptId = goodsReceiptResult.data.id
+
+    const variantIds = transform(
+      { input },
+      ({ input }) => input.data.map((item) => item.variant_id)
+    )
+
+    linkGoodsReceiptProductVariantStep({
+      goods_receipt_id: goodsReceiptId,
+      product_variant_id: variantIds,
     })
 
-     linkGoodsReceiptVendorStep({
-      goods_receipt_id: step2.data.id as any,
-      vendor_id: input.data.vendor_id as any,
+    linkGoodsReceiptVendorStep({
+      goods_receipt_id: goodsReceiptId,
+      vendor_id: input.vendor_id,
     })
 
-    
     return new WorkflowResponse({
-      inventory_levels: step1,
-      goods_receipt: step2,
+      inventory_levels: inventoryLevelsResult,
+      goods_receipt: goodsReceiptResult,
+      total: input.data.length,
     })
   }
 )

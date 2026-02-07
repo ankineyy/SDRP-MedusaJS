@@ -9,30 +9,34 @@ export const linkGoodsReceiptVendorStep = createStep(
   "link-goods-receipt-vendor",
   async (
     input: {
-      goods_receipt_id: string
+      goods_receipt_id: string | string[]
       vendor_id: string
     },
     { container }
   ) => {
     const link = container.resolve("link")
 
-    const linkDefinition: LinkDefinition = {
+    // Handle both single and batch input
+    const receiptIds = Array.isArray(input.goods_receipt_id) ? input.goods_receipt_id : [input.goods_receipt_id]
+
+    // Create link definitions for all goods receipts with the same vendor
+    const linkDefinitions: LinkDefinition[] = receiptIds.map(receiptId => ({
       [GOODS_RECEIPT_MODULE]: {
-        goods_receipt_id: input.goods_receipt_id,
+        goods_receipt_id: receiptId,
       },
       [VENDOR_MODULE]: {
         vendor_id: input.vendor_id,
       },
-    }
+    }))
 
-    await link.create([linkDefinition])
+    await link.create(linkDefinitions)
 
-    return new StepResponse(linkDefinition, linkDefinition) 
+    return new StepResponse(linkDefinitions, linkDefinitions) 
   },
-  async (linkDefinition, { container }) => {
-    if (!linkDefinition) return
+  async (linkDefinitions, { container }) => {
+    if (!linkDefinitions?.length) return
 
     const link = container.resolve("link")
-    await link.dismiss([linkDefinition])
+    await link.dismiss(linkDefinitions)
   }
 )

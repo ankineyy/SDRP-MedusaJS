@@ -9,30 +9,46 @@ export const linkGoodsReceiptProductVariantStep = createStep(
   "link-goods-receipt-product-variant",
   async (
     input: {
-      goods_receipt_id: string
-      product_variant_id: string
+      goods_receipt_id: string | string[]
+      product_variant_id: string | string[]
     },
     { container }
   ) => {
     const link = container.resolve("link")
 
- const linkDefinition = {
-  [GOODS_RECEIPT_MODULE]: {
-    goods_receipt_id: input.goods_receipt_id,   // tên model: goodsReceipt → snake_case: goods_receipt_id
-  },
-  [Modules.PRODUCT]: {
-    product_variant_id: input.product_variant_id, // model: productVariant → product_variant_id
-  },
-}
+    // Handle both single and batch input
+    const receiptIds = Array.isArray(input.goods_receipt_id) ? input.goods_receipt_id : [input.goods_receipt_id]
+    const variantIds = Array.isArray(input.product_variant_id) ? input.product_variant_id : [input.product_variant_id]
 
-await link.create([linkDefinition])
+    let linkDefinitions: any[] = []
 
-    return new StepResponse(linkDefinition, linkDefinition)
+    if (receiptIds.length === 1 && variantIds.length > 1) {
+       // Case: 1 Receipt -> Many Variants (Batch update case)
+       const receiptId = receiptIds[0]
+       linkDefinitions = variantIds.map(variantId => ({
+          [GOODS_RECEIPT_MODULE]: { goods_receipt_id: receiptId },
+          [Modules.PRODUCT]: { product_variant_id: variantId },
+       }))
+    } else {
+       // Case: 1-1 or N-N (Direct mapping)
+        linkDefinitions = receiptIds.map((receiptId, index) => ({
+          [GOODS_RECEIPT_MODULE]: {
+            goods_receipt_id: receiptId,
+          },
+          [Modules.PRODUCT]: {
+            product_variant_id: variantIds[index] || variantIds[0],
+          },
+        }))
+    }
+
+    await link.create(linkDefinitions)
+
+    return new StepResponse(linkDefinitions, linkDefinitions)
   },
-  async (linkDefinition, { container }) => {
-    if (!linkDefinition) return
+  async (linkDefinitions, { container }) => {
+    if (!linkDefinitions?.length) return
 
     const link = container.resolve("link")
-    await link.dismiss([linkDefinition])
+    await link.dismiss(linkDefinitions)
   }
 )
