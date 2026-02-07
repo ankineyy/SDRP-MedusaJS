@@ -54,16 +54,19 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/vendor",
     },
+    {
+      resolve: "./src/modules/order-custom",
+    },
   ],
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     http: {
       storeCors:
-        "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services,https://sdrp.vercel.app,https://sdrp.vercel.app",
+        "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services,https://sdrp.vercel.app,http://localhost:3001",
       adminCors:
-        "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services,https://sdrp.vercel.app,https://sdrp.vercel.app",
+        "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services,https://sdrp.vercel.app,http://localhost:3001",
       authCors:
-        "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services,https://sdrp.vercel.app,https://sdrp.vercel.app",
+        "http://localhost:5173,http://localhost:9000,https://docs.medusajs.com,http://localhost:3000,https://medusa-be-dev.teknix.services,https://sdrp-bridge-stg.teknix.services,https://sdrp.vercel.app,http://localhost:3001",
       jwtSecret: process.env.JWT_SECRET || "supersecret",
       cookieSecret: process.env.COOKIE_SECRET || "supersecret",
       authMethodsPerActor: {

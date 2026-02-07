@@ -8,7 +8,7 @@ import { EditDraftOrderDto } from "../dto/order.dto";
 import { addItemsDraftOrderWorkflow } from "../../../../../workflows/orders/add-items-order";
 import { updateItemsDraftOrderWorkflow } from "../../../../../workflows/orders/update-items-order";
 import { removeItemsDraftOrderWorkflow } from "../../../../../workflows/orders/remove-items-order";
-
+import { cancelDraftOrderEditWorkflow } from "@medusajs/medusa/core-flows";
 export async function POST(
     req: MedusaRequest & {
         body: z.infer<typeof EditDraftOrderDto>;
@@ -110,6 +110,12 @@ export async function POST(
                 throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "Invalid action");
         }
     } catch (error) {
+        await cancelDraftOrderEditWorkflow(req.scope).run({
+            input: {
+                order_id: id,
+            },
+        });
+
         res.status(400).json({
             status: "error",
             message: error instanceof Error ? error.message : "Failed to edit draft order",
