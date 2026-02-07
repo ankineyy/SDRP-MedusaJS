@@ -7,6 +7,7 @@ export enum WorkflowName {
     ADD_ITEMS_DRAFT_ORDER = "add-items-draft-order",
     UPDATE_ITEMS_DRAFT_ORDER = "update-items-draft-order",
     REMOVE_ITEMS_DRAFT_ORDER = "remove-items-draft-order",
+    CREATE_VENDOR_CUSTOMER_GROUP = "create-vendor-customer-group",
 }
 
 export enum WorkflowStepName {
@@ -25,6 +26,7 @@ export enum WorkflowStepName {
     DRAFT_ORDER_UPDATE_ITEMS_STEP = "draft-order-update-items-step",
     DRAFT_ORDER_REMOVE_ITEMS_STEP = "draft-order-remove-items-step",
     DRAFT_ORDER_CONFIRM_EDIT_STEP = "draft-order-confirm-edit-step",
+    LINK_VENDOR_CUSTOMER_GROUP_STEP = "link-vendor-customer-group-step",
 }
 
 export enum DraftOrderActionType {

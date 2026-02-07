@@ -566,12 +566,62 @@ class VendorService extends MedusaService({
             }
         });
 
+
         if (data.length < 1) {
             throw new MedusaError(
                 MedusaErrorTypes.NOT_FOUND,
                 "Vendor order not found"
             );
         }
+    }
+
+    async getVendorCustomerGroups(vendorId: string, { skip = 0, take = 10, q }: { skip?: number; take?: number; q?: string; } = {}) {
+        const query = this.getScopeQuery();
+
+        const filters: any = {
+            vendor_id: vendorId
+        };
+
+        // Nếu có tìm kiếm theo value, query product_tag trước
+        if (q) {
+            const filterSub = {
+                name: {
+                    $like: `%${q}%`
+                }
+            };
+            const { data: dataTags } = await query({
+                entity: "customer_group",
+                fields: ["id"],
+                filters: filterSub
+            });
+            const tagIds = dataTags.map((item: any) => item.id);
+            filters.product_tag_id = {
+                $in: tagIds
+            };
+        }
+
+        // Query trên bảng trung gian (TODO: Cần biết tên bảng trung gian)
+        const { data, metadata } = await query({
+            entity: "vendor_customer_group", // TODO: Thay bằng tên bảng trung gian thực tế
+            fields: ["customer_group.*"],
+            filters,
+            pagination: {
+                skip,
+                take,
+                order: { created_at: "DESC" }
+            }
+        });
+
+        return {
+            status: "success",
+            data: data,
+            pagination: {
+                count: metadata?.count,
+                limit: metadata?.take,
+                offset: metadata?.skip,
+            },
+            message: "Get vendor product tags successfully",
+        };
     }
 
 }
