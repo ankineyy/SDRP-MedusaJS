@@ -5,9 +5,9 @@ import { container } from "@medusajs/framework";
 import VendorService from "../../../../../modules/vendor/vendor.service";
 import { VENDOR_MODULE } from "../../../../../modules/vendor";
 import { EditDraftOrderDto } from "../dto/order.dto";
-import { addItemsDraftOrderWorkflow } from "../../../../../workflows/orders/add-items-order";
-import { updateItemsDraftOrderWorkflow } from "../../../../../workflows/orders/update-items-order";
-import { removeItemsDraftOrderWorkflow } from "../../../../../workflows/orders/remove-items-order";
+import { addItemsDraftOrderWorkflow } from "../../../../../workflows/orders/draft/add-items-order";
+import { updateItemsDraftOrderWorkflow } from "../../../../../workflows/orders/draft/update-items-order";
+import { removeItemsDraftOrderWorkflow } from "../../../../../workflows/orders/draft/remove-items-order";
 
 export async function POST(
     req: MedusaRequest & {

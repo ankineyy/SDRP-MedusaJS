@@ -2,7 +2,7 @@ import {
     createWorkflow,
     WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
-import { WorkflowName } from "../../enums/workflow.enum";
+import { WorkflowName } from "../../../enums/workflow.enum";
 import { beginDraftOrderEditWorkflow, confirmDraftOrderEditWorkflow, updateDraftOrderItemWorkflow, } from "@medusajs/medusa/core-flows";
 
 type WorkflowInput = {
