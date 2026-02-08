@@ -4,4 +4,5 @@ export enum GoodsReceiptType {
   ADJUSTMENT = "adjustment",
   INCOMING = "incoming",
   OUTGOING = "outgoing",
+  GOODS_RECEIPT = "goods_receipt",
 }
