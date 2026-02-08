@@ -40,6 +40,9 @@ module.exports = defineConfig({
       },
     },
     {
+      resolve: "@medusajs/index",
+    },
+    {
       resolve: "./src/modules/system-notifications",
     },
     // {
