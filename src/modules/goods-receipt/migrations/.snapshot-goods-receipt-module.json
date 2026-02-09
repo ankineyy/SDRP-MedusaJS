@@ -54,7 +54,8 @@
             "return",
             "adjustment",
             "incoming",
-            "outgoing"
+            "outgoing",
+            "goods_receipt"
           ],
           "mappedType": "enum"
         },
@@ -84,6 +85,25 @@
           "primary": false,
           "nullable": false,
           "mappedType": "text"
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
+        "summary": {
+          "name": "summary",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "'{}'",
+          "mappedType": "json"
         },
         "metadata": {
           "name": "metadata",

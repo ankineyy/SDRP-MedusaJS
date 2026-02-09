@@ -11,6 +11,8 @@ export const GoodsReceipt = model.define("goods_receipt", {
     created_by: model.text(),
     vendor_id: model.text(),
     variant_id: model.text(),
+    provider_id: model.text().nullable(),
+    summary: model.json().default({}),
     metadata: model.json().default({}),
 })
 

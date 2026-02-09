@@ -1,42 +1,48 @@
-import { defineMiddlewares, authenticate, MedusaRequest, MedusaResponse, MedusaNextFunction } from "@medusajs/framework/http";
-import { MedusaError, MedusaErrorTypes } from "@medusajs/framework/utils";
-
-
-async function validateVendorHeader(
+import {
+  defineMiddlewares,
+  authenticate,
+  MedusaRequest,
+  MedusaResponse,
+  MedusaNextFunction,
+  validateAndTransformBody,
+} from "@medusajs/framework/http";
+import { MedusaError, validate } from "@medusajs/framework/utils";
+import { CreateGoodsReceiptSchema } from "./admin/custom/vendors/inventory/goods-receipts/dto/update-stock.dto";
+function requireVendorHeader(
   req: MedusaRequest,
-  _res: MedusaResponse,
-  next: MedusaNextFunction
+  res: MedusaResponse,
+  next: MedusaNextFunction,
 ) {
-  // bỏ qua /vendors/:vendorId
-  if (/^\/vendors\/[^/]+$/.test(req.path)) {
-    return next();
-  }
+  const vendorId = req.headers["x-api-vendor"] as string | undefined;
 
-  const vendor_id = req.headers["x-api-vendor"] as string;
-
-  if (!vendor_id) {
+  if (!vendorId || vendorId.trim().length === 0) {
     throw new MedusaError(
-      MedusaErrorTypes.INVALID_DATA,
-      "X-API-VENDOR invalid!"
+      MedusaError.Types.INVALID_DATA,
+      "X-API-VENDOR header is missing or empty!",
     );
   }
 
-  // có thể gán lại vào req để dùng trong route
-  (req as any).vendor_id = vendor_id;
+  // lưu lại để route dùng
+  (req as any).vendor_id = vendorId;
 
-  return next();
+  next();
 }
-
 
 export default defineMiddlewares({
   routes: [
     {
       matcher: "/admin/custom/*",
       methods: ["ALL"],
-      middlewares: [
-        authenticate("user", ["session", "bearer", "api-key"]),
-        validateVendorHeader
-      ],
+      middlewares: [authenticate("user", ["session", "bearer", "api-key"])],
+    },
+    {
+      matcher: "/admin/custom/vendors/*",
+      middlewares: [requireVendorHeader],
+    },
+    {
+      matcher: "/admin/custom/vendors/inventory/goods-receipts",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(CreateGoodsReceiptSchema)],
     },
   ],
 });
