@@ -5,16 +5,14 @@ import { VENDOR_MODULE } from "../../../../../modules/vendor";
 import { MedusaError, MedusaErrorTypes } from "@medusajs/framework/utils";
 
 export async function GET(
-    req: MedusaRequest,
+    req: MedusaRequest & {
+        vendor_id: string;
+    },
     res: MedusaResponse
 ) {
-    const vendor_id = req.headers["x-api-vendor"] as string;
+    const vendor_id = req.vendor_id;
 
     const { q, skip, take } = req.query as { q?: string; skip?: string; take?: string; };
-
-    if (!vendor_id) {
-        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
-    }
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 

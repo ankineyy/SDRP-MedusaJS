@@ -8,10 +8,12 @@ import { CreateVendorProductTagDto } from "../dto/vendor.dto";
 import { createVendorProductTagWorkflow } from "../../../../../workflows";
 
 export async function GET(
-    req: MedusaRequest,
+    req: MedusaRequest & {
+        vendor_id: string;
+    },
     res: MedusaResponse
 ) {
-    const vendor_id = req.headers["x-api-key"] as string;
+    const vendor_id = req.vendor_id;
     const { q, skip, take } = req.query as { q?: string; skip?: string; take?: string; };
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
@@ -28,15 +30,12 @@ export async function GET(
 export async function POST(
     req: MedusaRequest & {
         body: z.infer<typeof CreateVendorProductTagDto>;
+        vendor_id: string;
     },
     res: MedusaResponse
 ) {
     try {
-        const vendor_id = req.headers["x-api-vendor"] as string;
-
-        if (!vendor_id) {
-            throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
-        }
+        const vendor_id = req.vendor_id;
 
         const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 

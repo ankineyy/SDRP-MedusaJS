@@ -6,19 +6,17 @@ import { VENDOR_MODULE } from "../../../../../modules/vendor";
 import { ProductQueryDto } from "../../products/dto/products-query.dto";
 import { z } from "@medusajs/framework/zod";
 import { CreateVendorProductCategoriesDto } from "../dto/vendor.dto";
-import { createHanlde } from "../../../../../utils";
+import { generateHandle } from "../../../../../utils";
 import { createVendorProductCategoriesWorkflow } from "../../../../../workflows";
 
 export async function GET(
-    req: MedusaRequest & { query: z.infer<typeof ProductQueryDto>; },
+    req: MedusaRequest & {
+        vendor_id: string;
+    },
     res: MedusaResponse
 ) {
 
-    const vendor_id = req.headers["x-api-vendor"] as string;
-
-    if (!vendor_id) {
-        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
-    }
+    const vendor_id = req.vendor_id;
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 
@@ -27,7 +25,7 @@ export async function GET(
     const { skip, take, q } = ProductQueryDto.parse(req.query);
 
 
-    const data = await vendorService.getVendorProductCategories(vendor_id, { skip, take, name: q });
+    const data = await vendorService.getVendorProductCategories(vendor_id, { skip, take, q });
 
     res.send(data);
 }
@@ -35,15 +33,12 @@ export async function GET(
 export async function POST(
     req: MedusaRequest & {
         body: z.infer<typeof CreateVendorProductCategoriesDto>;
+        vendor_id: string;
     },
     res: MedusaResponse
 ) {
     try {
-        const vendor_id = req.headers["x-api-vendor"] as string;
-
-        if (!vendor_id) {
-            throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
-        }
+        const vendor_id = req.vendor_id;
 
         const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 
@@ -51,7 +46,7 @@ export async function POST(
 
         const { handle, ...payload } = req.body;
 
-        const slug = handle ? handle : createHanlde(payload.name);
+        const slug = handle ? handle : generateHandle(payload.name);
 
         const data = await createVendorProductCategoriesWorkflow(req.scope).run({
             input: {

@@ -8,14 +8,12 @@ import { ORDER_CUSTOM_MODULE } from "../../../../modules/order-custom";
 import OrderCustomService from "../../../../modules/order-custom/order-custom.service";
 
 export async function GET(
-    req: MedusaRequest,
+    req: MedusaRequest & {
+        vendor_id: string;
+    },
     res: MedusaResponse
 ) {
-    const vendor_id = req.headers["x-api-vendor"] as string;
-
-    if (!vendor_id) {
-        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
-    }
+    const vendor_id = req.vendor_id;
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 

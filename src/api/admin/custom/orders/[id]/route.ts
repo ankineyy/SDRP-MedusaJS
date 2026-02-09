@@ -12,6 +12,7 @@ import { cancelDraftOrderEditWorkflow } from "@medusajs/medusa/core-flows";
 export async function POST(
     req: MedusaRequest & {
         body: z.infer<typeof EditDraftOrderDto>;
+        vendor_id: string;
     },
     res: MedusaResponse
 ) {
@@ -22,11 +23,7 @@ export async function POST(
         throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "Order ID is required!");
     }
 
-    const vendor_id = req.headers["x-api-vendor"] as string;
-
-    if (!vendor_id) {
-        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
-    }
+    const vendor_id = req.vendor_id;
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 

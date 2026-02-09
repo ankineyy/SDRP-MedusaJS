@@ -39,9 +39,9 @@ module.exports = defineConfig({
         ],
       },
     },
-    {
-      resolve: "@medusajs/index",
-    },
+    // {
+    //   resolve: "@medusajs/index",
+    // },
     {
       resolve: "./src/modules/system-notifications",
     },
@@ -62,7 +62,7 @@ module.exports = defineConfig({
     },
     {
       resolve: "./src/modules/order-custom",
-    },
+    }
   ],
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
