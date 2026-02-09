@@ -37,7 +37,7 @@ export const customUpdateInventoryLevelsWorkflow = createWorkflow(
       input.data.map((item) => ({
         inventory_item_id: item.inventory_item_id,
         location_id: item.location_id,
-        adjustment: `+${item.quantity}`,
+        adjustment: input.type === GoodsReceiptType.ADJUSTMENT ? `-${item.quantity}` : `+${item.quantity}`,
       })),
     );
 
