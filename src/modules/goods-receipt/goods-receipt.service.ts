@@ -24,6 +24,7 @@ class GoodsReceiptService extends MedusaService({
     variant_id: string;
     metadata: any;
     vendor_id: string;
+    summary?: any;
   }): Promise<{ status: string; data: any; message: string; error?: any }> {
     try {
       if (
@@ -41,15 +42,20 @@ class GoodsReceiptService extends MedusaService({
       const generateHandle = (title: string) => {
         return title.toLowerCase().replace(/\s+/g, "-") + "-" + Date.now();
       };
+      let code = data.code;
+      if (!code) {
+        code = generateHandle("PN");
+      }
       const goodsReceipt = await this.createGoodsReceipts({
         title: data.title,
-        code: generateHandle(data.title),
+        code: code,
         type: data.type,
         content: data.content,
         created_by: data.created_by,
         variant_id: data.variant_id,
         metadata: data.metadata,
         vendor_id: data.vendor_id,
+        summary: data.summary,
       });
 
       return {
@@ -118,6 +124,7 @@ class GoodsReceiptService extends MedusaService({
           "variant_id",
           "metadata",
           "vendor_id",
+          
         ],
         filters: queryFilters,
         pagination: {
@@ -176,10 +183,28 @@ class GoodsReceiptService extends MedusaService({
   //get one goods receipt
   async getOneGoodsReceipt(id: string) {
     try {
-      const goodsReceipt = await this.retrieveGoodsReceipt(id);
+      const query = this.getScopeQuery();
+      const goodsReceipt = await query({
+        entity: "goods_receipt",
+        fields: [
+          "id",
+          "title",
+          "code",
+          "type",
+          "created_by",
+          "variant_id",
+          "metadata",
+          "vendor_id",
+          "product_variant.*",
+          "vendor.*",
+          "created_by.*",
+          "summary",
+        ],
+        filters: { id },
+      });
       return {
         status: "success",
-        data: goodsReceipt,
+        data: goodsReceipt?.data?.[0],
         message: "Get one goods receipt successfully",
       };
     } catch (error) {

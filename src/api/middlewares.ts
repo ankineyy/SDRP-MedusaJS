@@ -7,7 +7,7 @@ import {
   validateAndTransformBody,
 } from "@medusajs/framework/http";
 import { MedusaError, validate } from "@medusajs/framework/utils";
-import { BatchUpdateStockSchema } from "./admin/custom/vendors/inventory/goods-receipts/dto/update-stock.dto";
+import { CreateGoodsReceiptSchema } from "./admin/custom/vendors/inventory/goods-receipts/dto/update-stock.dto";
 function requireVendorHeader(
   req: MedusaRequest,
   res: MedusaResponse,
@@ -41,7 +41,7 @@ export default defineMiddlewares({
     {
       matcher: "/admin/custom/vendors/inventory/goods-receipts",
       methods: ["POST"],
-      middlewares: [validateAndTransformBody(BatchUpdateStockSchema)],
+      middlewares: [validateAndTransformBody(CreateGoodsReceiptSchema)],
     },
   ],
 });

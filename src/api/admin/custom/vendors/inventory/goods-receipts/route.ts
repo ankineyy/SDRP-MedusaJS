@@ -5,55 +5,45 @@ import {
   MedusaResponse,
 } from "@medusajs/framework/http";
 import { customUpdateInventoryLevelsWorkflow } from "../../../../../../workflows/product/warehouse/stock/update-stock-quantity";
-import { BatchUpdateStockSchema } from "./dto/update-stock.dto";
+import { CreateGoodsReceiptSchema } from "./dto/update-stock.dto";
 import { MedusaError, MedusaErrorTypes } from "@medusajs/framework/utils";
 import { z } from "zod";
 import { GOODS_RECEIPT_MODULE } from "../../../../../../modules/goods-receipt";
 import GoodsReceiptService from "../../../../../../modules/goods-receipt/goods-receipt.service";
 
-type BatchUpdateStockSchema = z.infer<typeof BatchUpdateStockSchema>;
+type CreateGoodsReceiptSchema = z.infer<typeof CreateGoodsReceiptSchema>;
 
 export const POST = async (
-  req: MedusaRequest<BatchUpdateStockSchema>,
+  req: MedusaRequest<CreateGoodsReceiptSchema>,
   res: MedusaResponse,
 ) => {
   const vendor_id = req.headers["x-api-vendor"] as string;
-  const { items, title, type, code, content } = req.validatedBody;
+  const { title, type, code, content, summary } = req.validatedBody;
 
   try {
-    const { result } = await customUpdateInventoryLevelsWorkflow(req.scope).run(
-      {
-        input: {
-          data: items,
-          vendor_id,
-          title,
-          type,
-          content,
-          code,
-        },
+    const { result } = await customUpdateInventoryLevelsWorkflow(req.scope).run({
+      input: {
+        data: summary.items,
+        vendor_id,
+        title,
+        type,
+        content,
+        code,
+        summary,
       },
-    );
-
-    // Calculate success/failed counts
-    // Since it's all-or-nothing transaction now:
-    const total = items.length;
-    const successCount = result.goods_receipt?.status === "success" ? total : 0;
-    const failedCount = total - successCount;
-
+    });
+    
     return res.status(200).json({
       status: "success",
       data: {
-        total,
-        success: successCount,
-        failed: failedCount,
-        goods_receipt_id: result.goods_receipt?.data?.id, // Optional: return the created receipt ID
+        goods_receipt_id: result.goods_receipt?.data?.id,
       },
-      message: "Batch stock update completed successfully",
+      message: "Create goods receipt completed",
     });
   } catch (error) {
     throw new MedusaError(
       MedusaErrorTypes.INVALID_DATA,
-      `Batch stock update failed: ${error.message}`,
+      `Create goods receipt failed: ${error.message}`,
     );
   }
 };
@@ -76,6 +66,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       vendor_id: vendor_id,
     },
   });
-
+  if (data.status === "error") {
+    throw new MedusaError(
+      MedusaErrorTypes.INVALID_DATA,
+      `Get goods receipt failed: ${data.message}`,
+    );
+  }
   res.send(data);
 }

@@ -3,7 +3,7 @@ import {
   WorkflowResponse,
   transform,
 } from "@medusajs/framework/workflows-sdk";
-import { updateInventoryLevelsWorkflow } from "@medusajs/medusa/core-flows";
+import { adjustInventoryLevelsStep, updateInventoryLevelsWorkflow } from "@medusajs/medusa/core-flows";
 
 import { linkGoodsReceiptProductVariantStep } from "./steps/link-goods-receipt-product-variant";
 import { linkGoodsReceiptVendorStep } from "./steps/link-goods-receipt-vendor";
@@ -15,8 +15,8 @@ type StockUpdateItem = {
   inventory_level_id: string;
   inventory_item_id: string;
   location_id: string;
-  stocked_quantity: number;
-  incoming_quantity?: number;
+  quantity: number;
+  price?: number;
 };
 
 type CustomUpdateInventoryLevelsWorkflowInput = {
@@ -26,6 +26,7 @@ type CustomUpdateInventoryLevelsWorkflowInput = {
   type: GoodsReceiptType;
   content: any;
   code: any;
+  summary: any;
 };
 
 export const customUpdateInventoryLevelsWorkflow = createWorkflow(
@@ -36,16 +37,11 @@ export const customUpdateInventoryLevelsWorkflow = createWorkflow(
       input.data.map((item) => ({
         inventory_item_id: item.inventory_item_id,
         location_id: item.location_id,
-        stocked_quantity: item.stocked_quantity,
+        adjustment: `+${item.quantity}`,
       })),
     );
 
-    const inventoryLevelsResult = updateInventoryLevelsWorkflow.runAsStep({
-      input: {
-        updates: inventoryUpdates,
-      },
-    }); // returns InventoryLevelDTO[] [[update levels wf](https://docs.medusajs.com/resources/references/medusa-workflows/updateInventoryLevelsWorkflow#updateinventorylevelsworkflow---medusa-core-workflows-reference)]
-
+    const updatedLevels = adjustInventoryLevelsStep(inventoryUpdates)
     const goodsReceiptResult = createGoodsReceiptProductStep({
       data: {
         title: input.title,
@@ -55,6 +51,7 @@ export const customUpdateInventoryLevelsWorkflow = createWorkflow(
         variant_id: "1",
         metadata: {},
         vendor_id: input.vendor_id,
+        summary: input.summary,
       },
     });
 
@@ -75,7 +72,7 @@ export const customUpdateInventoryLevelsWorkflow = createWorkflow(
     });
 
     return new WorkflowResponse({
-      inventory_levels: inventoryLevelsResult,
+      inventory_levels: updatedLevels,
       goods_receipt: goodsReceiptResult,
       total: input.data.length,
     });

@@ -11,14 +11,26 @@ export const UpdateStockSchema = z.object({
 
 export type UpdateStockBody = z.infer<typeof UpdateStockSchema>;
 
+export const SummaryItemSchema = z.object({
+  inventory_level_id: z.string(),
+  inventory_item_id: z.string(),
+  location_id: z.string(),
+  variant_id: z.string(),
+  quantity: z.number(),
+  price: z.number(),
+});
+
+export const SummarySchema = z.object({
+  total: z.number(),
+  items: z.array(SummaryItemSchema),
+});
+
 // Batch update schema with validation constraints
-export const BatchUpdateStockSchema = z.object({
+export const CreateGoodsReceiptSchema = z.object({
   title: z.string(),
   content: z.string().optional(),
   code: z.string().optional(),
   type: z.nativeEnum(GoodsReceiptType),
-  items: z
-    .array(UpdateStockSchema)
-    .min(1, "Batch must contain at least 1 item")
-    .max(50, "Batch cannot exceed 50 items"),
+  summary: SummarySchema,
+  provider_id: z.string().optional(),
 });
