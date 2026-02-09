@@ -44,7 +44,7 @@ class GoodsReceiptService extends MedusaService({
       };
       let code = data.code;
       if (!code) {
-        code = generateHandle("PN");
+        code = data.type === GoodsReceiptType.GOODS_RECEIPT ? generateHandle("PN") : generateHandle("PX");
       }
       const goodsReceipt = await this.createGoodsReceipts({
         title: data.title,
@@ -73,86 +73,67 @@ class GoodsReceiptService extends MedusaService({
     }
   }
 
-  //get list goods receipt
-  async getListGoodsReceipt({
-    skip = 0,
-    take = 10,
-    q,
-    filters,
-  }: {
-    skip?: number;
-    take?: number;
-    q?: string;
-    filters?: {
-      created_by?: string;
-      vendor_id?: string;
-      type?: GoodsReceiptType;
-    };
-  }) {
-    try {
-      const query = this.getScopeQuery();
+async getListGoodsReceipt({
+  skip = 0,
+  take = 10,
+  q,
+  filters,
+}: {
+  skip?: number
+  take?: number
+  q?: string
+  // cho phép mọi cấu trúc filter hợp lệ của Query
+  filters?: Record<string, any>
+}) {
+  const query = this.getScopeQuery()
 
-      const queryFilters: any = {};
+  const queryFilters: any = {}
 
-      if (q) {
-        queryFilters.$or = [
-          { title: { $like: `%${q}%` } },
-          { code: { $like: `%${q}%` } },
-        ];
-      }
-
-      if (filters) {
-        if (filters.created_by) {
-          queryFilters.created_by = filters.created_by;
-        }
-        if (filters.vendor_id) {
-          queryFilters.vendor_id = filters.vendor_id;
-        }
-        if (filters.type) {
-          queryFilters.type = filters.type;
-        }
-      }
-
-      const { data, metadata } = await query({
-        entity: "goods_receipt",
-        fields: [
-          "id",
-          "title",
-          "code",
-          "type",
-          "created_by",
-          "variant_id",
-          "metadata",
-          "vendor_id",
-          
-        ],
-        filters: queryFilters,
-        pagination: {
-          skip,
-          take,
-          order: { created_at: "DESC" },
-        },
-      });
-
-      return {
-        status: "success",
-        data: data,
-        pagination: {
-          count: metadata?.count,
-          limit: metadata?.take,
-          offset: metadata?.skip,
-        },
-        message: "Get list goods receipt successfully",
-      };
-    } catch (error) {
-      return {
-        status: "error",
-        message: "Get list goods receipt failed",
-        error,
-      };
-    }
+  // full‑text search theo title/code
+  if (q) {
+    queryFilters.$or = [
+      { title: { $like: `%${q}%` } },
+      { code: { $like: `%${q}%` } },
+    ]
   }
 
+  // merge filters từ client (vendor_id, type, created_by, ...),
+  // có thể là string, array, { $in: [...] }, { $nin: [...] }, ...
+  if (filters) {
+    Object.assign(queryFilters, filters)
+  }
+
+  const { data, metadata } = await query({
+    entity: "goods_receipt",
+    fields: [
+      "id",
+      "title",
+      "code",
+      "type",
+      "created_by",
+      "variant_id",
+      "metadata",
+      "vendor_id",
+    ],
+    filters: queryFilters,
+    pagination: {
+      skip,
+      take,
+      order: { created_at: "DESC" },
+    },
+  })
+
+  return {
+    status: "success",
+    data,
+    pagination: {
+      count: metadata?.count,
+      limit: metadata?.take,
+      offset: metadata?.skip,
+    },
+    message: "Get list goods receipt successfully",
+  }
+}
   //update goods receipt
   async update(
     id: string,
