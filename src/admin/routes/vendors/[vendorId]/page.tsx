@@ -135,6 +135,9 @@ const VendorDetailsPage = () => {
     queryFn: () =>
       sdk.client.fetch(`/admin/custom/vendors/${vendorId}`, {
         method: "GET",
+        headers: {
+          "x-api-vendor": vendorId || "",
+        },
       }),
     enabled: !!vendorId,
   });

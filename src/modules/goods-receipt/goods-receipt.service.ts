@@ -114,6 +114,8 @@ async getListGoodsReceipt({
       "variant_id",
       "metadata",
       "vendor_id",
+      "vendor.name",
+      "created_at"
     ],
     filters: queryFilters,
     pagination: {
