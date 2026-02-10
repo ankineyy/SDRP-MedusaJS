@@ -31,6 +31,8 @@ import {
   BuildingTax,
 } from "@medusajs/icons";
 import { useState } from "react";
+import { CreateVendorDrawer } from "../components/create-vendor-drawer";
+import { LinkVendorAccountDrawer } from "../components/link-vendor-account-drawer";
 
 const formatCurrencyVND = (
   amount: number | undefined | null,
@@ -1130,6 +1132,32 @@ const VendorDetailsPage = () => {
             )}
           </div>
         </Container>
+
+      {/* Edit vendor drawer */}
+      <CreateVendorDrawer
+        open={isEditDrawerOpen}
+        onOpenChange={setIsEditDrawerOpen}
+        mode="edit"
+        vendorData={
+          vendor
+            ? {
+                id: vendor.id,
+                name: vendor.name,
+                phone: vendor.phone ?? null,
+                tax_code: vendor.tax_code ?? null,
+                logo: vendor.logo ?? null,
+              }
+            : undefined
+        }
+      />
+
+      {/* Link vendor account drawer */}
+      <LinkVendorAccountDrawer
+        open={isDrawerOpen}
+        onOpenChange={setIsDrawerOpen}
+        vendorId={vendorId ?? ""}
+        vendorEmail={vendor?.email ?? ""}
+      />
 
       {/* Order Detail Drawer */}
       <Drawer open={isOrderDrawerOpen} onOpenChange={(open) => {
