@@ -1,9 +1,15 @@
 import { container, MedusaRequest } from "@medusajs/framework";
-import { MedusaService } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, MedusaService } from "@medusajs/framework/utils";
 import { getVariantAvailability } from "@medusajs/framework/utils";
 
 
 class VariantCustomService extends MedusaService({}) {
+
+    getScopeQuery() {
+        const query = container.resolve(ContainerRegistrationKeys.QUERY);
+
+        return query;
+    }
 
     async getVariantAvailability(salesChannelId: string, variantId: string) {
         const query = container.resolve("query");
@@ -15,6 +21,39 @@ class VariantCustomService extends MedusaService({}) {
 
         return data;
 
+    }
+
+    async getDetailProductVariant(Iitem: string) {
+        const query = this.getScopeQuery();
+
+        const { data: inventory_item } = await query.graph({
+            entity: "product_variant_inventory_item",
+            fields: ["variant_id"],
+            filters: {
+                inventory_item_id: Iitem
+            }
+        }, {
+            throwIfKeyNotFound: true
+        });
+
+        const variantId = inventory_item[0].variant_id;
+
+        const { data } = await query.graph({
+            entity: "product_variant",
+            fields: ["product.*"],
+            filters: {
+                id: variantId
+            }
+        },
+            {
+                throwIfKeyNotFound: true
+            });
+
+        return {
+            status: "success",
+            message: "Detail variant product",
+            data
+        };
     }
 }
 

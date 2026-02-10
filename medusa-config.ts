@@ -62,6 +62,9 @@ module.exports = defineConfig({
     },
     {
       resolve: "./src/modules/order-custom",
+    },
+    {
+      resolve: "./src/modules/promotion-custom",
     }
   ],
   projectConfig: {

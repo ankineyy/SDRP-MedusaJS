@@ -664,58 +664,92 @@ class VendorService extends MedusaService({
         };
     }
 
-    async getVendorCustomers(vendorId: string, { skip = 0, take = 10, q }: z.infer<typeof queryDTO>) {
+    async getVendorCustomers(
+        vendorId: string,
+        { skip = 0, take = 10, q, created_at, updated_at, groups }: z.infer<typeof queryDTO>
+    ) {
         const query = this.getScopeQuery();
 
-        const fields = ["customer.*"];
+        const filters: any = { vendor_id: vendorId };
+        const order_by: Record<string, any> = {};
 
-        const filters: any = {
-            vendor_id: vendorId
-        };
+        if (created_at) order_by.created_at = created_at;
+        if (updated_at) order_by.updated_at = updated_at;
 
+        let idsFromQ: string[] | undefined;
+        let idsFromGroups: string[] | undefined;
+
+        // ✅ 1) Search theo q -> lấy danh sách customerIds
         if (q) {
             const filterSub = {
                 $or: [
-                    {
-                        first_name: {
-                            $like: `%${q}%`
-                        }
-                    },
-                    {
-                        last_name: {
-                            $like: `%${q}%`
-                        }
-                    },
-                    {
-                        email: {
-                            $like: `%${q}%`
-                        }
-                    }
-                ]
+                    { first_name: { $like: `%${q}%` } },
+                    { last_name: { $like: `%${q}%` } },
+                    { email: { $like: `%${q}%` } },
+                ],
             };
 
             const { data: dataCustomers } = await query.graph({
                 entity: "customer",
-                fields: ["id", "first_name", "last_name", "email"],
-                filters: filterSub
+                fields: ["id"],
+                filters: filterSub,
             });
-            const customerIds = dataCustomers.map((item: any) => item.id);
-            filters.customer_id = {
-                $in: customerIds
-            };
+
+            idsFromQ = dataCustomers.map((x: any) => x.id);
         }
+
+        // ✅ 2) Filter theo groups -> flatten customers[].id
+        if (groups?.length) {
+            const { data: dataGroups } = await query.graph({
+                entity: "customer_group",
+                fields: ["customers.id"],
+                filters: { id: { $in: groups } },
+            });
+
+            // dataGroups: [{ customers: [{id}, {id}] }, ...]
+            idsFromGroups = dataGroups
+                .flatMap((g: any) => g.customers ?? [])
+                .map((c: any) => c.id);
+
+            // optional: unique
+            idsFromGroups = Array.from(new Set(idsFromGroups));
+        }
+
+        // ✅ 3) Merge điều kiện customer_id (q + groups)
+        if (idsFromQ || idsFromGroups) {
+            let finalIds: string[];
+
+            if (idsFromQ && idsFromGroups) {
+                // ✅ giao nhau nếu muốn filter đúng kỳ vọng
+                const setG = new Set(idsFromGroups);
+                finalIds = idsFromQ.filter((id) => setG.has(id));
+            } else {
+                finalIds = (idsFromQ ?? idsFromGroups)!;
+            }
+
+            // ✅ nếu giao nhau ra rỗng thì trả nhanh (đỡ query vendor_customer)
+            if (finalIds.length === 0) {
+                return {
+                    status: "success",
+                    data: [],
+                    pagination: { count: 0, limit: take, offset: skip },
+                    message: "Get vendor customers successfully",
+                };
+            }
+
+            filters.customer_id = { $in: finalIds };
+        }
+
+        // ✅ 4) Fix default order (đừng dùng order_by ? order_by : ...)
+        const order =
+            Object.keys(order_by).length > 0 ? order_by : { created_at: "DESC" };
 
         const { data: dataVendor, metadata } = await query.graph({
             entity: "vendor_customer",
-            fields,
+            fields: ["customer.*", "customer.groups.id", "customer.groups.name"],
             filters,
-            pagination: {
-                skip,
-                take,
-                order: { created_at: "DESC" }
-            }
+            pagination: { skip, take, order },
         });
-
 
         return {
             status: "success",
@@ -727,8 +761,8 @@ class VendorService extends MedusaService({
             },
             message: "Get vendor customers successfully",
         };
-
     }
+
 
     async getVendorPromotions(vendorId: string, { skip = 0, take = 10, q }: z.infer<typeof queryDTO>) {
         const query = this.getScopeQuery();

@@ -16,9 +16,9 @@ export const GET = async (req: MedusaRequest & {
 
     await vendorService.isValidVendor(vendorId);
 
-    const { q, skip, take } = queryDTO.parse(req.query);
+    const { q, skip, take, created_at, updated_at, groups } = queryDTO.parse(req.query);
 
-    const data = await vendorService.getVendorCustomers(vendorId, { skip, take, q });
+    const data = await vendorService.getVendorCustomers(vendorId, { skip, take, q, created_at, updated_at, groups });
 
     res.send(data);
 };
