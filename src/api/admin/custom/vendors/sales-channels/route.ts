@@ -6,25 +6,26 @@ import { MedusaError, MedusaErrorTypes } from "@medusajs/framework/utils";
 import { CreateVendorSaleChannelDto } from "../dto/vendor.dto";
 import { z } from "@medusajs/framework/zod";
 import { createVendorSalesChannelWorkflow } from "../../../../../workflows";
-
+import { queryDTO } from "../../../../../utils/query";
 export async function GET(
     req: MedusaRequest & {
         vendor_id: string;
+        query: z.infer<typeof queryDTO>;
     },
     res: MedusaResponse
 ) {
 
     const vendor_id = req.vendor_id;
-    const { name, skip, take } = req.query as { name?: string; skip?: string; take?: string; };
+    const { q, skip, take } = queryDTO.parse(req.query);
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 
     await vendorService.isValidVendor(vendor_id);
 
     const data = await vendorService.getVendorSalesChannels(vendor_id, {
-        name,
-        skip: skip ? parseInt(skip) : undefined,
-        take: take ? parseInt(take) : undefined
+        q,
+        skip,
+        take
     });
 
     res.send(data);

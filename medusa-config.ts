@@ -63,9 +63,6 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/order-custom",
     },
-    {
-      resolve: "./src/modules/promotion-custom",
-    }
   ],
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,

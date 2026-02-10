@@ -40,7 +40,7 @@ class VariantCustomService extends MedusaService({}) {
 
         const { data } = await query.graph({
             entity: "product_variant",
-            fields: ["product.*"],
+            fields: ["product.*", "product.type.*"],
             filters: {
                 id: variantId
             }
