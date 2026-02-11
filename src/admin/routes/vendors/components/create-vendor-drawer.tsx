@@ -8,7 +8,7 @@ import {
   Textarea,
   toast,
 } from "@medusajs/ui";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { sdk } from "../../../lib/sdk";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -46,6 +46,31 @@ export const CreateVendorDrawer = ({
     metadata: "{}",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Sync form when opening in edit mode with vendorData
+  useEffect(() => {
+    if (open && mode === "edit" && vendorData) {
+      setFormData({
+        name: vendorData.name || "",
+        handle: "",
+        email: "",
+        logo: vendorData.logo || "",
+        phone: vendorData.phone || "",
+        address: "",
+        tax_code: vendorData.tax_code || "",
+        metadata: "{}",
+      });
+      setErrors({});
+    }
+  }, [
+    open,
+    mode,
+    vendorData?.id,
+    vendorData?.name,
+    vendorData?.phone,
+    vendorData?.tax_code,
+    vendorData?.logo,
+  ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,6 +112,9 @@ export const CreateVendorDrawer = ({
           `/admin/custom/vendors/${vendorData.id}`,
           {
             method: "PUT",
+            headers: {
+              "x-api-vendor": vendorData.id,
+            },
             body: {
               name: formData.name,
               phone: formData.phone || null,
@@ -99,6 +127,9 @@ export const CreateVendorDrawer = ({
         // Create vendor
         response = (await sdk.client.fetch("/admin/custom/vendors", {
           method: "POST",
+          headers: {
+            "x-api-vendor": vendorData?.id || "",
+          },
           body: {
             name: formData.name,
             handle: formData.handle || undefined,
