@@ -40,14 +40,42 @@ const formatCurrencyVND = (
 ): string => {
   if (amount == null || typeof amount !== "number") return "-";
   const formattedAmount = amount.toLocaleString("vi-VN");
-  return formattedAmount + (showUnit ? " đ" : "");
+  return formattedAmount;
 };
 
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  pending: "Chờ xử lý",
+  completed: "Đã hoàn thành",
+  draft: "Nháp",
+  archived: "Lưu trữ",
+  canceled: "Hủy",
+  requires_action: "Cần xử lý",
+};
+
+const formatOrderStatus = (status: string) =>
+  ORDER_STATUS_LABELS[status] ?? status;
+
+const PRODUCT_STATUS_LABELS: Record<string, string> = {
+  draft: "Nháp",
+  proposed: "Chờ duyệt",
+  published: "Công khai",
+  rejected: "Bị từ chối",
+};
+
+const formatProductStatus = (status: string) =>
+  PRODUCT_STATUS_LABELS[status] ?? status;
+
 const EmptyState = ({ className = "" }: { className?: string }) => (
-  <div className={`flex flex-col items-center justify-center py-12 px-6 ${className}`}>
+  <div
+    className={`flex flex-col items-center justify-center py-12 px-6 ${className}`}
+  >
     <InformationCircle className="text-ui-fg-muted mb-3 size-10" />
-    <Text className="text-sm font-medium text-ui-fg-base mb-1">Không có bản ghi</Text>
-    <Text className="text-xs text-ui-fg-muted">Không có bản ghi nào để hiển thị</Text>
+    <Text className="text-sm font-medium text-ui-fg-base mb-1">
+      Không có bản ghi
+    </Text>
+    <Text className="text-xs text-ui-fg-muted">
+      Không có bản ghi nào để hiển thị
+    </Text>
   </div>
 );
 
@@ -383,19 +411,52 @@ const VendorDetailsPage = () => {
     ? Math.ceil(ordersTableData.count / ordersTableLimit)
     : 0;
 
+  // KPI: products count (response.count)
+  const { data: productsCountData } = useQuery<{ count: number }>({
+    queryKey: ["vendor-products-count", vendorId, vendorChannelIds],
+    queryFn: async () => {
+      if (vendorChannelIds.length === 0) return { count: 0 };
+      const res = await sdk.client.fetch<ProductsResponse>("/admin/products", {
+        query: {
+          sales_channel_id: vendorChannelIds,
+          limit: 1,
+          offset: 0,
+        },
+      });
+      return { count: res.count ?? 0 };
+    },
+    enabled: !!vendorId,
+  });
+
+  // KPI: orders count (response.count)
+  const { data: ordersCountData } = useQuery<{ count: number }>({
+    queryKey: ["vendor-orders-count", vendorId, vendorChannelIds],
+    queryFn: async () => {
+      if (vendorChannelIds.length === 0) return { count: 0 };
+      const res = await sdk.client.fetch<OrdersResponse>("/admin/orders", {
+        query: {
+          sales_channel_id: vendorChannelIds,
+          limit: 1,
+          offset: 0,
+        },
+      });
+      return { count: res.count ?? 0 };
+    },
+    enabled: !!vendorId,
+  });
+
   // Fetch order detail for drawer
-  const { data: orderDetailData, isLoading: isLoadingOrderDetail } =
-    useQuery({
-      queryKey: ["order-detail", selectedOrderId],
-      queryFn: async () => {
-        if (!selectedOrderId) return null;
-        const res = await sdk.client.fetch<{ order?: Order } | Order>(
-          `/admin/orders/${selectedOrderId}`,
-        );
-        return (res && "order" in res ? res.order : res) as Order | null;
-      },
-      enabled: !!selectedOrderId && isOrderDrawerOpen,
-    });
+  const { data: orderDetailData, isLoading: isLoadingOrderDetail } = useQuery({
+    queryKey: ["order-detail", selectedOrderId],
+    queryFn: async () => {
+      if (!selectedOrderId) return null;
+      const res = await sdk.client.fetch<{ order?: Order } | Order>(
+        `/admin/orders/${selectedOrderId}`,
+      );
+      return (res && "order" in res ? res.order : res) as Order | null;
+    },
+    enabled: !!selectedOrderId && isOrderDrawerOpen,
+  });
 
   const handleOrderRowClick = (order: Order) => {
     setSelectedOrderId(order.id);
@@ -523,8 +584,77 @@ const VendorDetailsPage = () => {
         .includes(vendorSalesChannelSearch.toLowerCase()),
     ) || [];
 
+  const kpiChannels = vendor.sales_channels?.length ?? 0;
+  const kpiStockLocations = vendor.stock_locations?.length ?? 0;
+  const kpiProducts = productsCountData?.count ?? 0;
+  const kpiOrders = ordersCountData?.count ?? 0;
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Container className="p-0 overflow-hidden border border-ui-border-base bg-ui-bg-component shadow-elevation-card rounded-lg">
+          <div className="flex items-center gap-4 p-5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ui-bg-component border border-ui-border-base shadow-sm">
+              <BuildingStorefront className="size-6 text-ui-fg-interactive" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Text className="text-xs font-medium text-ui-fg-subtle uppercase tracking-wide">
+                Kênh bán hàng
+              </Text>
+              <Text className="text-2xl mt-0.5 font-semibold tabular-nums text-ui-fg-base">
+                {kpiChannels}
+              </Text>
+            </div>
+          </div>
+        </Container>
+        <Container className="p-0 overflow-hidden border border-ui-border-base bg-ui-bg-component shadow-elevation-card rounded-lg">
+          <div className="flex items-center gap-4 p-5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ui-bg-component border border-ui-border-base shadow-sm">
+              <BuildingTax className="size-6 text-ui-fg-interactive" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Text className="text-xs font-medium text-ui-fg-subtle uppercase tracking-wide">
+                Kho hàng
+              </Text>
+              <Text className="text-2xl mt-0.5 font-semibold tabular-nums text-ui-fg-base">
+                {kpiStockLocations}
+              </Text>
+            </div>
+          </div>
+        </Container>
+        <Container className="p-0 overflow-hidden border border-ui-border-base bg-ui-bg-component shadow-elevation-card rounded-lg">
+          <div className="flex items-center gap-4 p-5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ui-bg-component border border-ui-border-base shadow-sm">
+              <GridList className="size-6 text-ui-fg-interactive" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Text className="text-xs font-medium text-ui-fg-subtle uppercase tracking-wide">
+                Sản phẩm
+              </Text>
+              <Text className="text-2xl mt-0.5 font-semibold tabular-nums text-ui-fg-base">
+                {kpiProducts}
+              </Text>
+            </div>
+          </div>
+        </Container>
+        <Container className="p-0 overflow-hidden border border-ui-border-base bg-ui-bg-component shadow-elevation-card rounded-lg">
+          <div className="flex items-center gap-4 p-5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ui-bg-component border border-ui-border-base shadow-sm">
+              <ShoppingCart className="size-6 text-ui-fg-interactive" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Text className="text-xs font-medium text-ui-fg-subtle uppercase tracking-wide">
+                Đơn hàng
+              </Text>
+              <Text className="text-2xl mt-0.5 font-semibold tabular-nums text-ui-fg-base">
+                {kpiOrders}
+              </Text>
+            </div>
+          </div>
+        </Container>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Vendor Information Card */}
         <Container className="divide-y p-0 h-full">
@@ -692,35 +822,170 @@ const VendorDetailsPage = () => {
 
       {/* Sales Channels Card */}
       <Container className="divide-y p-0">
-          <div className="px-6 py-4 flex items-center justify-between">
-            <Heading level="h2" className="flex items-center gap-2">
-              <BuildingStorefront className="text-ui-fg-subtle" />
-              Kênh bán hàng
-            </Heading>
-            {vendor.sales_channels && vendor.sales_channels.length > 0 && (
-              <div className="w-full max-w-[250px]">
+        <div className="px-6 py-4 flex items-center justify-between">
+          <Heading level="h2" className="flex items-center gap-2">
+            <BuildingStorefront className="text-ui-fg-subtle" />
+            Kênh bán hàng
+          </Heading>
+          {vendor.sales_channels && vendor.sales_channels.length > 0 && (
+            <div className="w-full max-w-[250px]">
+              <Input
+                type="search"
+                size="small"
+                placeholder="Tìm kiếm kênh..."
+                value={vendorSalesChannelSearch}
+                onChange={(e) => setVendorSalesChannelSearch(e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+        <div className="overflow-x-auto">
+          {!vendor.sales_channels || vendor.sales_channels.length === 0 ? (
+            <EmptyState className="px-6" />
+          ) : (
+            <table className="w-full">
+              <thead className="border-b border-ui-border-base bg-ui-bg-subtle-hover">
+                <tr className="text-ui-fg-subtle">
+                  <th className="px-6 py-3 text-left text-sm font-medium">
+                    Kênh
+                  </th>
+                  <th className="px-6 py-3 text-left text-sm font-medium">
+                    Mô tả
+                  </th>
+                  <th className="px-6 py-3 text-left text-sm font-medium">
+                    Trạng thái
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ui-border-base">
+                {filteredVendorSalesChannels.length === 0 ? (
+                  <tr>
+                    <td colSpan={3}>
+                      <EmptyState className="py-8" />
+                    </td>
+                  </tr>
+                ) : (
+                  filteredVendorSalesChannels.map((channel) => (
+                    <tr
+                      key={channel.id}
+                      className="hover:bg-ui-bg-subtle-hover cursor-pointer"
+                      onClick={() => handleChannelClick(channel)}
+                    >
+                      <td className="px-6 py-4">
+                        <Text className="font-medium">{channel.name}</Text>
+                        <Text className="text-xs text-ui-fg-muted mt-1">
+                          ID: {channel.id}
+                        </Text>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Text className="text-sm text-ui-fg-subtle">
+                          {channel.description || "-"}
+                        </Text>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Badge
+                          size="small"
+                          color={channel.is_disabled ? "red" : "green"}
+                        >
+                          {channel.is_disabled ? "Disabled" : "Active"}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </Container>
+
+      {/* Products table - filter by vendor sales channels */}
+      <Container className="divide-y p-0">
+        <div className="px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
+          <Heading level="h2" className="flex items-center gap-2">
+            <GridList className="text-ui-fg-subtle" />
+            Sản phẩm
+          </Heading>
+          {vendor.sales_channels && vendor.sales_channels.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs text-ui-fg-subtle">
+                  Kênh bán hàng
+                </Label>
+                <Select
+                  value={productsTableChannelId}
+                  onValueChange={(v) => {
+                    setProductsTableChannelId(v);
+                    setProductsTablePage(0);
+                  }}
+                >
+                  <Select.Trigger className="w-[200px]">
+                    <Select.Value placeholder="Tất cả kênh" />
+                  </Select.Trigger>
+                  <Select.Content>
+                    <Select.Item value={ALL_CHANNELS_VALUE}>
+                      Tất cả kênh
+                    </Select.Item>
+                    {vendor.sales_channels.map((ch) => (
+                      <Select.Item key={ch.id} value={ch.id}>
+                        {ch.name}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs text-ui-fg-subtle">Tìm kiếm</Label>
                 <Input
                   type="search"
                   size="small"
-                  placeholder="Tìm kiếm kênh..."
-                  value={vendorSalesChannelSearch}
-                  onChange={(e) => setVendorSalesChannelSearch(e.target.value)}
+                  placeholder="Tìm sản phẩm (q)..."
+                  value={productsTableSearch}
+                  onChange={(e) => {
+                    setProductsTableSearch(e.target.value);
+                    setProductsTablePage(0);
+                  }}
+                  className="w-[180px]"
                 />
               </div>
-            )}
-          </div>
-          <div className="overflow-x-auto">
-            {!vendor.sales_channels || vendor.sales_channels.length === 0 ? (
-              <EmptyState className="px-6" />
-            ) : (
+            </div>
+          )}
+        </div>
+        <div className="overflow-x-auto">
+          {!vendor.sales_channels || vendor.sales_channels.length === 0 ? (
+            <EmptyState className="px-6" />
+          ) : isLoadingProductsTable ? (
+            <div className="px-6 pb-4">
+              <div className="flex border-b border-ui-border-base bg-ui-bg-subtle-hover px-6 py-3 gap-4">
+                <Skeleton className="h-4 flex-1 min-w-[200px]" />
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+              {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-4 px-6 py-4 border-b border-ui-border-base"
+                >
+                  <Skeleton className="h-10 w-10 rounded flex-shrink-0" />
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-5 w-16 rounded-full" />
+                </div>
+              ))}
+            </div>
+          ) : productsTableData && productsTableData.products.length > 0 ? (
+            <>
               <table className="w-full">
                 <thead className="border-b border-ui-border-base bg-ui-bg-subtle-hover">
                   <tr className="text-ui-fg-subtle">
                     <th className="px-6 py-3 text-left text-sm font-medium">
-                      Kênh
+                      Sản phẩm
                     </th>
                     <th className="px-6 py-3 text-left text-sm font-medium">
-                      Mô tả
+                      Collection
                     </th>
                     <th className="px-6 py-3 text-left text-sm font-medium">
                       Trạng thái
@@ -728,410 +993,271 @@ const VendorDetailsPage = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ui-border-base">
-                  {filteredVendorSalesChannels.length === 0 ? (
-                    <tr>
-                      <td colSpan={3}>
-                        <EmptyState className="py-8" />
+                  {productsTableData.products.map((product) => (
+                    <tr
+                      key={product.id}
+                      className="hover:bg-ui-bg-subtle-hover"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          {product.thumbnail ? (
+                            <img
+                              src={product.thumbnail}
+                              alt={product.title}
+                              className="h-10 w-10 rounded object-cover"
+                            />
+                          ) : (
+                            <div className="h-10 w-10 rounded bg-ui-bg-subtle flex items-center justify-center">
+                              <Photo className="text-ui-fg-muted" />
+                            </div>
+                          )}
+                          <div>
+                            <Text className="font-medium">{product.title}</Text>
+                            <Text className="text-xs text-ui-fg-muted">
+                              {product.handle}
+                            </Text>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Text className="text-sm text-ui-fg-subtle">
+                          {product.collection?.title ?? "-"}
+                        </Text>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Badge
+                          size="small"
+                          color={
+                            product.status === "published" ? "green" : "grey"
+                          }
+                        >
+                          {formatProductStatus(product.status)}
+                        </Badge>
                       </td>
                     </tr>
-                  ) : (
-                    filteredVendorSalesChannels.map((channel) => (
-                      <tr
-                        key={channel.id}
-                        className="hover:bg-ui-bg-subtle-hover cursor-pointer"
-                        onClick={() => handleChannelClick(channel)}
-                      >
-                        <td className="px-6 py-4">
-                          <Text className="font-medium">{channel.name}</Text>
-                          <Text className="text-xs text-ui-fg-muted mt-1">
-                            ID: {channel.id}
-                          </Text>
-                        </td>
-                        <td className="px-6 py-4">
-                          <Text className="text-sm text-ui-fg-subtle">
-                            {channel.description || "-"}
-                          </Text>
-                        </td>
-                        <td className="px-6 py-4">
-                          <Badge
-                            size="small"
-                            color={channel.is_disabled ? "red" : "green"}
-                          >
-                            {channel.is_disabled ? "Disabled" : "Active"}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))
-                  )}
+                  ))}
                 </tbody>
               </table>
-            )}
-          </div>
-        </Container>
-
-      {/* Products table - filter by vendor sales channels */}
-      <Container className="divide-y p-0">
-          <div className="px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
-            <Heading level="h2" className="flex items-center gap-2">
-              <GridList className="text-ui-fg-subtle" />
-              Sản phẩm
-            </Heading>
-            {vendor.sales_channels && vendor.sales_channels.length > 0 && (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs text-ui-fg-subtle">
-                    Kênh bán hàng
-                  </Label>
-                  <Select
-                    value={productsTableChannelId}
-                    onValueChange={(v) => {
-                      setProductsTableChannelId(v);
-                      setProductsTablePage(0);
-                    }}
-                  >
-                    <Select.Trigger className="w-[200px]">
-                      <Select.Value placeholder="Tất cả kênh" />
-                    </Select.Trigger>
-                    <Select.Content>
-                      <Select.Item value={ALL_CHANNELS_VALUE}>
-                        Tất cả kênh
-                      </Select.Item>
-                      {vendor.sales_channels.map((ch) => (
-                        <Select.Item key={ch.id} value={ch.id}>
-                          {ch.name}
-                        </Select.Item>
-                      ))}
-                    </Select.Content>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs text-ui-fg-subtle">Tìm kiếm</Label>
-                  <Input
-                    type="search"
-                    size="small"
-                    placeholder="Tìm sản phẩm (q)..."
-                    value={productsTableSearch}
-                    onChange={(e) => {
-                      setProductsTableSearch(e.target.value);
-                      setProductsTablePage(0);
-                    }}
-                    className="w-[180px]"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="overflow-x-auto">
-            {!vendor.sales_channels || vendor.sales_channels.length === 0 ? (
-              <EmptyState className="px-6" />
-            ) : isLoadingProductsTable ? (
-              <div className="px-6 pb-4">
-                <div className="flex border-b border-ui-border-base bg-ui-bg-subtle-hover px-6 py-3 gap-4">
-                  <Skeleton className="h-4 flex-1 min-w-[200px]" />
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-4 w-20" />
-                </div>
-                {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-4 px-6 py-4 border-b border-ui-border-base"
-                  >
-                    <Skeleton className="h-10 w-10 rounded flex-shrink-0" />
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <Skeleton className="h-4 w-3/4" />
-                      <Skeleton className="h-3 w-1/2" />
-                    </div>
-                    <Skeleton className="h-4 w-20" />
-                    <Skeleton className="h-5 w-16 rounded-full" />
+              {productsTableTotalPages > 1 && (
+                <div className="flex items-center justify-between px-6 py-3 border-t border-ui-border-base bg-ui-bg-subtle">
+                  <Text className="text-sm text-ui-fg-subtle">
+                    Trang {productsTablePage + 1} / {productsTableTotalPages} (
+                    {productsTableData.count} sản phẩm)
+                  </Text>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      onClick={() =>
+                        setProductsTablePage((p) => Math.max(0, p - 1))
+                      }
+                      disabled={productsTablePage === 0}
+                    >
+                      Trước
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      onClick={() =>
+                        setProductsTablePage((p) =>
+                          Math.min(productsTableTotalPages - 1, p + 1),
+                        )
+                      }
+                      disabled={
+                        productsTablePage >= productsTableTotalPages - 1
+                      }
+                    >
+                      Sau
+                    </Button>
                   </div>
-                ))}
-              </div>
-            ) : productsTableData && productsTableData.products.length > 0 ? (
-              <>
-                <table className="w-full">
-                  <thead className="border-b border-ui-border-base bg-ui-bg-subtle-hover">
-                    <tr className="text-ui-fg-subtle">
-                      <th className="px-6 py-3 text-left text-sm font-medium">
-                        Sản phẩm
-                      </th>
-                      <th className="px-6 py-3 text-left text-sm font-medium">
-                        Collection
-                      </th>
-                      <th className="px-6 py-3 text-left text-sm font-medium">
-                        Trạng thái
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ui-border-base">
-                    {productsTableData.products.map((product) => (
-                      <tr
-                        key={product.id}
-                        className="hover:bg-ui-bg-subtle-hover"
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            {product.thumbnail ? (
-                              <img
-                                src={product.thumbnail}
-                                alt={product.title}
-                                className="h-10 w-10 rounded object-cover"
-                              />
-                            ) : (
-                              <div className="h-10 w-10 rounded bg-ui-bg-subtle flex items-center justify-center">
-                                <Photo className="text-ui-fg-muted" />
-                              </div>
-                            )}
-                            <div>
-                              <Text className="font-medium">
-                                {product.title}
-                              </Text>
-                              <Text className="text-xs text-ui-fg-muted">
-                                {product.handle}
-                              </Text>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <Text className="text-sm text-ui-fg-subtle">
-                            {product.collection?.title ?? "-"}
-                          </Text>
-                        </td>
-                        <td className="px-6 py-4">
-                          <Badge
-                            size="small"
-                            color={
-                              product.status === "published" ? "green" : "grey"
-                            }
-                          >
-                            {product.status}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {productsTableTotalPages > 1 && (
-                  <div className="flex items-center justify-between px-6 py-3 border-t border-ui-border-base bg-ui-bg-subtle">
-                    <Text className="text-sm text-ui-fg-subtle">
-                      Trang {productsTablePage + 1} / {productsTableTotalPages}{" "}
-                      ({productsTableData.count} sản phẩm)
-                    </Text>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="secondary"
-                        size="small"
-                        onClick={() =>
-                          setProductsTablePage((p) => Math.max(0, p - 1))
-                        }
-                        disabled={productsTablePage === 0}
-                      >
-                        Trước
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="small"
-                        onClick={() =>
-                          setProductsTablePage((p) =>
-                            Math.min(productsTableTotalPages - 1, p + 1),
-                          )
-                        }
-                        disabled={
-                          productsTablePage >= productsTableTotalPages - 1
-                        }
-                      >
-                        Sau
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <EmptyState className="px-6" />
-            )}
-          </div>
-        </Container>
+                </div>
+              )}
+            </>
+          ) : (
+            <EmptyState className="px-6" />
+          )}
+        </div>
+      </Container>
 
       {/* Orders table - filter by vendor sales channels */}
       <Container className="divide-y p-0">
-          <div className="px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
-            <Heading level="h2" className="flex items-center gap-2">
-              <ShoppingCart className="text-ui-fg-subtle" />
-              Đơn hàng
-            </Heading>
-            {vendor.sales_channels && vendor.sales_channels.length > 0 && (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs text-ui-fg-subtle">
-                    Kênh bán hàng
-                  </Label>
-                  <Select
-                    value={ordersTableChannelId}
-                    onValueChange={(v) => {
-                      setOrdersTableChannelId(v);
-                      setOrdersTablePage(0);
-                    }}
-                  >
-                    <Select.Trigger className="w-[200px]">
-                      <Select.Value placeholder="Tất cả kênh" />
-                    </Select.Trigger>
-                    <Select.Content>
-                      <Select.Item value={ALL_CHANNELS_VALUE}>
-                        Tất cả kênh
+        <div className="px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
+          <Heading level="h2" className="flex items-center gap-2">
+            <ShoppingCart className="text-ui-fg-subtle" />
+            Đơn hàng
+          </Heading>
+          {vendor.sales_channels && vendor.sales_channels.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs text-ui-fg-subtle">
+                  Kênh bán hàng
+                </Label>
+                <Select
+                  value={ordersTableChannelId}
+                  onValueChange={(v) => {
+                    setOrdersTableChannelId(v);
+                    setOrdersTablePage(0);
+                  }}
+                >
+                  <Select.Trigger className="w-[200px]">
+                    <Select.Value placeholder="Tất cả kênh" />
+                  </Select.Trigger>
+                  <Select.Content>
+                    <Select.Item value={ALL_CHANNELS_VALUE}>
+                      Tất cả kênh
+                    </Select.Item>
+                    {vendor.sales_channels.map((ch) => (
+                      <Select.Item key={ch.id} value={ch.id}>
+                        {ch.name}
                       </Select.Item>
-                      {vendor.sales_channels.map((ch) => (
-                        <Select.Item key={ch.id} value={ch.id}>
-                          {ch.name}
-                        </Select.Item>
-                      ))}
-                    </Select.Content>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs text-ui-fg-subtle">Tìm kiếm</Label>
-                  <Input
-                    type="search"
-                    size="small"
-                    placeholder="Tìm đơn hàng (q)..."
-                    value={ordersTableSearch}
-                    onChange={(e) => {
-                      setOrdersTableSearch(e.target.value);
-                      setOrdersTablePage(0);
-                    }}
-                    className="w-[180px]"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="overflow-x-auto">
-            {!vendor.sales_channels || vendor.sales_channels.length === 0 ? (
-              <EmptyState className="px-6" />
-            ) : isLoadingOrdersTable ? (
-              <div className="px-6 pb-4">
-                <div className="flex border-b border-ui-border-base bg-ui-bg-subtle-hover px-6 py-3 gap-4">
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="h-4 w-28" />
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="h-4 w-16" />
-                  <Skeleton className="h-4 w-24" />
-                </div>
-                {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-4 px-6 py-4 border-b border-ui-border-base"
-                  >
-                    <div className="space-y-1">
-                      <Skeleton className="h-4 w-12" />
-                      <Skeleton className="h-3 w-24" />
-                    </div>
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-5 w-16 rounded-full" />
-                    <Skeleton className="h-4 w-16" />
-                    <Skeleton className="h-4 w-28" />
-                  </div>
-                ))}
-              </div>
-            ) : ordersTableData && ordersTableData.orders.length > 0 ? (
-              <>
-                <table className="w-full">
-                  <thead className="border-b border-ui-border-base bg-ui-bg-subtle-hover">
-                    <tr className="text-ui-fg-subtle">
-                      <th className="px-6 py-3 text-left text-sm font-medium">
-                        Mã đơn
-                      </th>
-                      <th className="px-6 py-3 text-left text-sm font-medium">
-                        Email
-                      </th>
-                      <th className="px-6 py-3 text-left text-sm font-medium">
-                        Trạng thái
-                      </th>
-                      <th className="px-6 py-3 text-left text-sm font-medium">
-                        Tổng
-                      </th>
-                      <th className="px-6 py-3 text-left text-sm font-medium">
-                        Ngày tạo
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ui-border-base">
-                    {ordersTableData.orders.map((order) => (
-                      <tr
-                        key={order.id}
-                        className="hover:bg-ui-bg-subtle-hover cursor-pointer"
-                        onClick={() => handleOrderRowClick(order)}
-                      >
-                        <td className="px-6 py-4">
-                          <Text className="font-medium">
-                            #{order.display_id}
-                          </Text>
-                          <Text className="text-xs text-ui-fg-muted">
-                            ID: {order.id}
-                          </Text>
-                        </td>
-                        <td className="px-6 py-4">
-                          <Text className="text-sm">{order.email ?? "-"}</Text>
-                        </td>
-                        <td className="px-6 py-4">
-                          <Badge size="small" color="grey">
-                            {order.status}
-                          </Badge>
-                        </td>
-                        <td className="px-6 py-4">
-                          <Text className="text-sm">
-                            {order.summary
-                              ? formatCurrencyVND(
-                                  order.summary.current_order_total,
-                                )
-                              : "-"}
-                          </Text>
-                        </td>
-                        <td className="px-6 py-4">
-                          <Text className="text-sm text-ui-fg-subtle">
-                            {new Date(order.created_at).toLocaleString()}
-                          </Text>
-                        </td>
-                      </tr>
                     ))}
-                  </tbody>
-                </table>
-                {ordersTableTotalPages > 1 && (
-                  <div className="flex items-center justify-between px-6 py-3 border-t border-ui-border-base bg-ui-bg-subtle">
-                    <Text className="text-sm text-ui-fg-subtle">
-                      Trang {ordersTablePage + 1} / {ordersTableTotalPages} (
-                      {ordersTableData.count} đơn hàng)
-                    </Text>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="secondary"
-                        size="small"
-                        onClick={() =>
-                          setOrdersTablePage((p) => Math.max(0, p - 1))
-                        }
-                        disabled={ordersTablePage === 0}
-                      >
-                        Trước
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="small"
-                        onClick={() =>
-                          setOrdersTablePage((p) =>
-                            Math.min(ordersTableTotalPages - 1, p + 1),
-                          )
-                        }
-                        disabled={ordersTablePage >= ordersTableTotalPages - 1}
-                      >
-                        Sau
-                      </Button>
-                    </div>
+                  </Select.Content>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs text-ui-fg-subtle">Tìm kiếm</Label>
+                <Input
+                  type="search"
+                  size="small"
+                  placeholder="Tìm đơn hàng (q)..."
+                  value={ordersTableSearch}
+                  onChange={(e) => {
+                    setOrdersTableSearch(e.target.value);
+                    setOrdersTablePage(0);
+                  }}
+                  className="w-[180px]"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="overflow-x-auto">
+          {!vendor.sales_channels || vendor.sales_channels.length === 0 ? (
+            <EmptyState className="px-6" />
+          ) : isLoadingOrdersTable ? (
+            <div className="px-6 pb-4">
+              <div className="flex border-b border-ui-border-base bg-ui-bg-subtle-hover px-6 py-3 gap-4">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-4 px-6 py-4 border-b border-ui-border-base"
+                >
+                  <div className="space-y-1">
+                    <Skeleton className="h-4 w-12" />
+                    <Skeleton className="h-3 w-24" />
                   </div>
-                )}
-              </>
-            ) : (
-              <EmptyState className="px-6" />
-            )}
-          </div>
-        </Container>
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-5 w-16 rounded-full" />
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-28" />
+                </div>
+              ))}
+            </div>
+          ) : ordersTableData && ordersTableData.orders.length > 0 ? (
+            <>
+              <table className="w-full">
+                <thead className="border-b border-ui-border-base bg-ui-bg-subtle-hover">
+                  <tr className="text-ui-fg-subtle">
+                    <th className="px-6 py-3 text-left text-sm font-medium">
+                      Mã đơn
+                    </th>
+                    <th className="px-6 py-3 text-left text-sm font-medium">
+                      Email
+                    </th>
+                    <th className="px-6 py-3 text-left text-sm font-medium">
+                      Trạng thái
+                    </th>
+                    <th className="px-6 py-3 text-left text-sm font-medium">
+                      Tổng
+                    </th>
+                    <th className="px-6 py-3 text-left text-sm font-medium">
+                      Ngày tạo
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ui-border-base">
+                  {ordersTableData.orders.map((order) => (
+                    <tr
+                      key={order.id}
+                      className="hover:bg-ui-bg-subtle-hover cursor-pointer"
+                      onClick={() => handleOrderRowClick(order)}
+                    >
+                      <td className="px-6 py-4">
+                        <Text className="font-medium">#{order.display_id}</Text>
+                        <Text className="text-xs text-ui-fg-muted">
+                          ID: {order.id}
+                        </Text>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Text className="text-sm">{order.email ?? "-"}</Text>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Badge size="small" color="grey">
+                          {formatOrderStatus(order.status)}
+                        </Badge>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Text className="text-sm">
+                          {order.summary
+                            ? formatCurrencyVND(
+                                order.summary.current_order_total,
+                              )
+                            : "-"}
+                        </Text>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Text className="text-sm text-ui-fg-subtle">
+                          {new Date(order.created_at).toLocaleString()}
+                        </Text>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {ordersTableTotalPages > 1 && (
+                <div className="flex items-center justify-between px-6 py-3 border-t border-ui-border-base bg-ui-bg-subtle">
+                  <Text className="text-sm text-ui-fg-subtle">
+                    Trang {ordersTablePage + 1} / {ordersTableTotalPages} (
+                    {ordersTableData.count} đơn hàng)
+                  </Text>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      onClick={() =>
+                        setOrdersTablePage((p) => Math.max(0, p - 1))
+                      }
+                      disabled={ordersTablePage === 0}
+                    >
+                      Trước
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      onClick={() =>
+                        setOrdersTablePage((p) =>
+                          Math.min(ordersTableTotalPages - 1, p + 1),
+                        )
+                      }
+                      disabled={ordersTablePage >= ordersTableTotalPages - 1}
+                    >
+                      Sau
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <EmptyState className="px-6" />
+          )}
+        </div>
+      </Container>
 
       {/* Edit vendor drawer */}
       <CreateVendorDrawer
@@ -1160,10 +1286,13 @@ const VendorDetailsPage = () => {
       />
 
       {/* Order Detail Drawer */}
-      <Drawer open={isOrderDrawerOpen} onOpenChange={(open) => {
-        setIsOrderDrawerOpen(open);
-        if (!open) setSelectedOrderId(null);
-      }}>
+      <Drawer
+        open={isOrderDrawerOpen}
+        onOpenChange={(open) => {
+          setIsOrderDrawerOpen(open);
+          if (!open) setSelectedOrderId(null);
+        }}
+      >
         <Drawer.Content>
           <Drawer.Header>
             <Heading>
@@ -1173,7 +1302,7 @@ const VendorDetailsPage = () => {
             </Heading>
             {orderDetailData && (
               <Text className="text-sm text-ui-fg-muted font-mono mt-1">
-                ID: {orderDetailData.id}
+                ID: #{orderDetailData.display_id}
               </Text>
             )}
           </Drawer.Header>
@@ -1198,36 +1327,40 @@ const VendorDetailsPage = () => {
                   <Heading level="h3">Thông tin đơn hàng</Heading>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
-                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">Mã đơn</Text>
-                      <Text className="text-sm">#{orderDetailData.display_id}</Text>
+                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
+                        Trạng thái
+                      </Text>
+                      <Badge size="small" color="grey">
+                        {formatOrderStatus(orderDetailData.status)}
+                      </Badge>
                     </div>
                     <div>
-                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">Trạng thái</Text>
-                      <Badge size="small" color="grey">{orderDetailData.status}</Badge>
+                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
+                        Email
+                      </Text>
+                      <Text className="text-sm">
+                        {orderDetailData.email ?? "-"}
+                      </Text>
                     </div>
                     <div>
-                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">Email</Text>
-                      <Text className="text-sm">{orderDetailData.email ?? "-"}</Text>
-                    </div>
-                    <div>
-                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">Tổng tiền</Text>
+                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
+                        Tổng tiền
+                      </Text>
                       <Text className="text-sm">
                         {orderDetailData.summary
-                          ? formatCurrencyVND(orderDetailData.summary.current_order_total)
+                          ? formatCurrencyVND(
+                              orderDetailData.summary.current_order_total,
+                            )
                           : "-"}
                       </Text>
                     </div>
                     <div>
-                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">Ngày tạo</Text>
+                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">
+                        Ngày tạo
+                      </Text>
                       <Text className="text-sm">
                         {new Date(orderDetailData.created_at).toLocaleString()}
                       </Text>
-                    </div>
-                    <div>
-                      <Text className="text-ui-fg-subtle text-sm font-medium mb-1">Mã ID</Text>
-                      <Copy content={orderDetailData.id}>
-                        <Text className="text-sm font-mono">{orderDetailData.id}</Text>
-                      </Copy>
                     </div>
                   </div>
                 </div>
@@ -1240,10 +1373,18 @@ const VendorDetailsPage = () => {
                       <table className="w-full">
                         <thead className="border-b border-ui-border-base bg-ui-bg-subtle-hover">
                           <tr className="text-ui-fg-subtle">
-                            <th className="px-4 py-2 text-left text-xs font-medium">Thông tin sản phẩm</th>
-                            <th className="px-4 py-2 text-right text-xs font-medium">Giá</th>
-                            <th className="px-4 py-2 text-center text-xs font-medium">Số lượng</th>
-                            <th className="px-4 py-2 text-right text-xs font-medium">Tổng</th>
+                            <th className="px-4 py-2 text-left text-xs font-medium">
+                              Thông tin sản phẩm
+                            </th>
+                            <th className="px-4 py-2 text-right text-xs font-medium">
+                              Giá
+                            </th>
+                            <th className="px-4 py-2 text-center text-xs font-medium">
+                              SL
+                            </th>
+                            <th className="px-4 py-2 text-right text-xs font-medium">
+                              Tổng
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-ui-border-base">
@@ -1251,7 +1392,10 @@ const VendorDetailsPage = () => {
                             const unitPrice = item.unit_price ?? 0;
                             const total = unitPrice * item.quantity;
                             return (
-                              <tr key={item.id} className="hover:bg-ui-bg-subtle-hover">
+                              <tr
+                                key={item.id}
+                                className="hover:bg-ui-bg-subtle-hover"
+                              >
                                 <td className="px-4 py-2">
                                   <div className="flex items-center gap-2">
                                     {item.thumbnail ? (
@@ -1266,23 +1410,37 @@ const VendorDetailsPage = () => {
                                       </div>
                                     )}
                                     <div>
-                                      <Text className="text-xs font-medium">{item.title ?? "-"}</Text>
-                                      {(item.variant_sku || item.variant_title) && (
+                                      <Text className="text-xs font-medium">
+                                        {item.title ?? "-"}
+                                      </Text>
+                                      {(item.variant_sku ||
+                                        item.variant_title) && (
                                         <Text className="text-[11px] text-ui-fg-muted mt-0.5">
-                                          {[item.variant_sku, item.variant_title].filter(Boolean).join(" · ")}
+                                          {[
+                                            item.variant_sku,
+                                            item.variant_title,
+                                          ]
+                                            .filter(Boolean)
+                                            .join(" · ")}
                                         </Text>
                                       )}
                                     </div>
                                   </div>
                                 </td>
                                 <td className="px-4 py-2 text-right">
-                                  <Text className="text-xs">{formatCurrencyVND(unitPrice)}</Text>
+                                  <Text className="text-xs">
+                                    {formatCurrencyVND(unitPrice)}
+                                  </Text>
                                 </td>
                                 <td className="px-4 py-2 text-center">
-                                  <Text className="text-xs">{item.quantity}</Text>
+                                  <Text className="text-xs">
+                                    {item.quantity}
+                                  </Text>
                                 </td>
                                 <td className="px-4 py-2 text-right">
-                                  <Text className="text-xs font-medium">{formatCurrencyVND(total)}</Text>
+                                  <Text className="text-xs font-medium">
+                                    {formatCurrencyVND(total)}
+                                  </Text>
                                 </td>
                               </tr>
                             );
@@ -1299,12 +1457,17 @@ const VendorDetailsPage = () => {
               </div>
             ) : (
               <div className="p-6">
-                <Text className="text-ui-fg-subtle">Không tải được thông tin đơn hàng.</Text>
+                <Text className="text-ui-fg-subtle">
+                  Không tải được thông tin đơn hàng.
+                </Text>
               </div>
             )}
           </Drawer.Body>
           <Drawer.Footer>
-            <Button variant="secondary" onClick={() => setIsOrderDrawerOpen(false)}>
+            <Button
+              variant="secondary"
+              onClick={() => setIsOrderDrawerOpen(false)}
+            >
               Đóng
             </Button>
           </Drawer.Footer>
@@ -1466,7 +1629,7 @@ const VendorDetailsPage = () => {
                                       : "grey"
                                   }
                                 >
-                                  {product.status}
+                                  {formatProductStatus(product.status)}
                                 </Badge>
                               </td>
                             </tr>

@@ -62,7 +62,15 @@ export const CreateVendorDrawer = ({
       });
       setErrors({});
     }
-  }, [open, mode, vendorData?.id, vendorData?.name, vendorData?.phone, vendorData?.tax_code, vendorData?.logo]);
+  }, [
+    open,
+    mode,
+    vendorData?.id,
+    vendorData?.name,
+    vendorData?.phone,
+    vendorData?.tax_code,
+    vendorData?.logo,
+  ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,6 +112,9 @@ export const CreateVendorDrawer = ({
           `/admin/custom/vendors/${vendorData.id}`,
           {
             method: "PUT",
+            headers: {
+              "x-api-vendor": vendorData.id,
+            },
             body: {
               name: formData.name,
               phone: formData.phone || null,
@@ -116,6 +127,9 @@ export const CreateVendorDrawer = ({
         // Create vendor
         response = (await sdk.client.fetch("/admin/custom/vendors", {
           method: "POST",
+          headers: {
+            "x-api-vendor": vendorData?.id || "",
+          },
           body: {
             name: formData.name,
             handle: formData.handle || undefined,
