@@ -767,8 +767,6 @@ class VendorService extends MedusaService({
     async getVendorPromotions(vendorId: string, { skip = 0, take = 10, q }: z.infer<typeof queryDTO>) {
         const query = this.getScopeQuery();
 
-        const fields = ["promotion.*"];
-
         const filters: any = {
             vendor_id: vendorId
         };
@@ -793,7 +791,7 @@ class VendorService extends MedusaService({
 
         const { data: dataVendor, metadata } = await query.graph({
             entity: "vendor_promotion",
-            fields,
+            fields: ["promotion.*", "promotion.application_method.*"],
             filters,
             pagination: {
                 skip,
@@ -819,8 +817,6 @@ class VendorService extends MedusaService({
     async getVendorCampaigns(vendorId: string, { skip = 0, take = 10, q }: z.infer<typeof queryDTO>) {
         const query = this.getScopeQuery();
 
-        const fields = ["campaign.*"];
-
         const filters: any = {
             vendor_id: vendorId
         };
@@ -845,7 +841,7 @@ class VendorService extends MedusaService({
 
         const { data: dataVendor, metadata } = await query.graph({
             entity: "vendor_campaign",
-            fields,
+            fields: ["campaign.*", "campaign.budget.*"],
             filters,
             pagination: {
                 skip,
