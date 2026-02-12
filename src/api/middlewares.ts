@@ -40,6 +40,11 @@ export default defineMiddlewares({
       middlewares: [requireVendorHeader],
     },
     {
+      matcher: "/admin/custom/products/:id",
+      methods: ["GET"],
+      middlewares: [requireVendorHeader],
+    },
+    {
       matcher: "/admin/custom/vendors/inventory/goods-receipts",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(CreateGoodsReceiptSchema)],
