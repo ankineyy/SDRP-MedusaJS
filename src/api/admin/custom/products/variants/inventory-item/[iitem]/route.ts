@@ -1,9 +1,9 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
-import { variantsAvailabilityDto } from "../../dto/variants-availability.dto";
+import { variantsAvailabilityDto } from "../../../dto/variants-availability.dto";
 import z from "zod";
 import { container } from "@medusajs/framework";
-import CustomVariantsService from "../../../../../../modules/product-custom/variant-custom/variant-custom.service";
-import { VARIANT_CUSTOM_MODULE } from "../../../../../../modules/product-custom/variant-custom";
+import CustomVariantsService from "../../../../../../../modules/product-custom/variant-custom/variant-custom.service";
+import { VARIANT_CUSTOM_MODULE } from "../../../../../../../modules/product-custom/variant-custom";
 import { MedusaError } from "@medusajs/framework/utils";
 
 

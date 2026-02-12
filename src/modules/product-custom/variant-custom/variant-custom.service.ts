@@ -31,7 +31,7 @@ class VariantCustomService extends MedusaService({}) {
             fields: ["variant_id"],
             filters: {
                 inventory_item_id: Iitem
-            }
+            },
         }, {
             throwIfKeyNotFound: true
         });
@@ -40,7 +40,7 @@ class VariantCustomService extends MedusaService({}) {
 
         const { data } = await query.graph({
             entity: "product_variant",
-            fields: ["product.*", "product.type.*"],
+            fields: ["*", "product.*", "product.type.*"],
             filters: {
                 id: variantId
             }
@@ -52,7 +52,7 @@ class VariantCustomService extends MedusaService({}) {
         return {
             status: "success",
             message: "Detail variant product",
-            data
+            data: data[0]
         };
     }
 }

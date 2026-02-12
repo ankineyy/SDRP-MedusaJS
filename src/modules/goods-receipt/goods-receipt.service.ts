@@ -25,7 +25,7 @@ class GoodsReceiptService extends MedusaService({
     metadata: any;
     vendor_id: string;
     summary?: any;
-  }): Promise<{ status: string; data: any; message: string; error?: any }> {
+  }): Promise<{ status: string; data: any; message: string; error?: any; }> {
     try {
       if (
         !data.variant_id ||
@@ -73,69 +73,69 @@ class GoodsReceiptService extends MedusaService({
     }
   }
 
-async getListGoodsReceipt({
-  skip = 0,
-  take = 10,
-  q,
-  filters,
-}: {
-  skip?: number
-  take?: number
-  q?: string
-  // cho phép mọi cấu trúc filter hợp lệ của Query
-  filters?: Record<string, any>
-}) {
-  const query = this.getScopeQuery()
+  async getListGoodsReceipt({
+    skip = 0,
+    take = 10,
+    q,
+    filters,
+  }: {
+    skip?: number;
+    take?: number;
+    q?: string;
+    // cho phép mọi cấu trúc filter hợp lệ của Query
+    filters?: Record<string, any>;
+  }) {
+    const query = this.getScopeQuery();
 
-  const queryFilters: any = {}
+    const queryFilters: any = {};
 
-  // full‑text search theo title/code
-  if (q) {
-    queryFilters.$or = [
-      { title: { $like: `%${q}%` } },
-      { code: { $like: `%${q}%` } },
-    ]
+    // full‑text search theo title/code
+    if (q) {
+      queryFilters.$or = [
+        { title: { $like: `%${q}%` } },
+        { code: { $like: `%${q}%` } },
+      ];
+    }
+
+    // merge filters từ client (vendor_id, type, created_by, ...),
+    // có thể là string, array, { $in: [...] }, { $nin: [...] }, ...
+    if (filters) {
+      Object.assign(queryFilters, filters);
+    }
+
+    const { data, metadata } = await query({
+      entity: "goods_receipt",
+      fields: [
+        "id",
+        "title",
+        "code",
+        "type",
+        "created_by",
+        "variant_id",
+        "metadata",
+        "vendor_id",
+        "vendor.name",
+        "created_at"
+      ],
+      filters: queryFilters,
+      pagination: {
+        skip,
+        take,
+        order: { created_at: "DESC" },
+      },
+    });
+
+    return {
+      status: "success",
+      data,
+      pagination: {
+        count: metadata?.count,
+        limit: metadata?.take,
+        offset: metadata?.skip,
+      },
+      message: "Get list goods receipt successfully",
+    };
   }
-
-  // merge filters từ client (vendor_id, type, created_by, ...),
-  // có thể là string, array, { $in: [...] }, { $nin: [...] }, ...
-  if (filters) {
-    Object.assign(queryFilters, filters)
-  }
-
-  const { data, metadata } = await query({
-    entity: "goods_receipt",
-    fields: [
-      "id",
-      "title",
-      "code",
-      "type",
-      "created_by",
-      "variant_id",
-      "metadata",
-      "vendor_id",
-      "vendor.name",
-      "created_at"
-    ],
-    filters: queryFilters,
-    pagination: {
-      skip,
-      take,
-      order: { created_at: "DESC" },
-    },
-  })
-
-  return {
-    status: "success",
-    data,
-    pagination: {
-      count: metadata?.count,
-      limit: metadata?.take,
-      offset: metadata?.skip,
-    },
-    message: "Get list goods receipt successfully",
-  }
-}
   //update goods receipt
   async update(
     id: string,
@@ -185,6 +185,7 @@ async getListGoodsReceipt({
         ],
         filters: { id },
       });
+
       return {
         status: "success",
         data: goodsReceipt?.data?.[0],
