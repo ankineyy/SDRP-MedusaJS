@@ -201,7 +201,7 @@ const VendorsList = () => {
 };
 
 export const config = defineRouteConfig({
-  label: "Quản lý nhà cung cấp",
+  label: "Quản lý nhà bán lẻ",
   icon: UserGroup,
   rank: 2,
 });
