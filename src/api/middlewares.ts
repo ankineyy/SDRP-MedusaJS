@@ -27,6 +27,7 @@ function requireVendorHeader(
 
   next();
 }
+
 export default defineMiddlewares({
   routes: [
     {
@@ -36,6 +37,11 @@ export default defineMiddlewares({
     },
     {
       matcher: "/admin/custom/vendors/*",
+      middlewares: [requireVendorHeader],
+    },
+    {
+      matcher: "/admin/custom/products/:id",
+      methods: ["GET"],
       middlewares: [requireVendorHeader],
     },
     {

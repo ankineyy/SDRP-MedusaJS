@@ -263,7 +263,7 @@
 //     .replace(/[^A-Z0-9]/g, ""); // Chỉ giữ lại chữ cái và số
 // };
 
-const createHanlde = (name: string) => {
+const generateHandle = (name: string) => {
     const slug = name.toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
@@ -272,5 +272,5 @@ const createHanlde = (name: string) => {
 };
 
 export {
-    createHanlde
+    generateHandle
 };

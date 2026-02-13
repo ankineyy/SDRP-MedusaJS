@@ -39,6 +39,9 @@ module.exports = defineConfig({
         ],
       },
     },
+    // {
+    //   resolve: "@medusajs/index",
+    // },
     {
       resolve: "./src/modules/system-notifications",
     },
@@ -59,6 +62,9 @@ module.exports = defineConfig({
     },
     {
       resolve: "./src/modules/order-custom",
+    },
+    {
+      resolve: "./src/modules/product-custom",
     },
   ],
   projectConfig: {

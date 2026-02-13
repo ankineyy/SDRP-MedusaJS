@@ -6,27 +6,28 @@ import { MedusaError, MedusaErrorTypes } from "@medusajs/framework/utils";
 import { CreateVendorStockLocationDto } from "../dto/vendor.dto";
 import { z } from "@medusajs/framework/zod";
 import { createVendorStockLocationWorkflow } from "../../../../../workflows/vendor/stock-location/create-vendor-stock-location";
+import { queryDTO } from "../../../../../utils/query";
 
 export async function GET(
-    req: MedusaRequest,
+    req: MedusaRequest & {
+        vendor_id: string;
+        query: z.infer<typeof queryDTO>;
+    },
     res: MedusaResponse
 ) {
 
-    const vendor_id = req.headers["x-api-vendor"] as string;
-    const { name, skip, take } = req.query as { name?: string; skip?: string; take?: string; };
+    const vendor_id = req.vendor_id;
 
-    if (!vendor_id) {
-        throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
-    }
+    const { q, skip, take } = queryDTO.parse(req.query);
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 
     await vendorService.isValidVendor(vendor_id);
 
     const data = await vendorService.getVendorStockLocations(vendor_id, {
-        name,
-        skip: skip ? parseInt(skip) : undefined,
-        take: take ? parseInt(take) : undefined
+        q,
+        skip,
+        take
     });
 
     res.send(data);
@@ -36,15 +37,12 @@ export async function GET(
 export async function POST(
     req: MedusaRequest & {
         body: z.infer<typeof CreateVendorStockLocationDto>;
+        vendor_id: string;
     },
     res: MedusaResponse
 ) {
     try {
-        const vendor_id = req.headers["x-api-vendor"] as string;
-
-        if (!vendor_id) {
-            throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
-        }
+        const vendor_id = req.vendor_id;
 
         const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 

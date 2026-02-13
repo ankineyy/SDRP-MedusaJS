@@ -5,7 +5,7 @@ import CustomerGroupModule from "@medusajs/medusa/customer";
 const VendorCustomerGroupLink = defineLink(
     VendorModule.linkable.vendor,
     {
-        linkable: CustomerGroupModule.linkable.customerGroup.id,
+        linkable: CustomerGroupModule.linkable.customerGroup,
         isList: true,
     }
 );

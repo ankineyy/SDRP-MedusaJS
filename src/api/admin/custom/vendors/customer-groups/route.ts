@@ -6,20 +6,24 @@ import { z } from "@medusajs/framework/zod";
 import { MedusaError, MedusaErrorTypes } from "@medusajs/framework/utils";
 import { CreateVendorCustomerGroupDto, CreateVendorProductTagDto } from "../dto/vendor.dto";
 import { createVendorCustomerGroupWorkflow } from "../../../../../workflows/vendor/customer-group/create-vendor-customer-group";
+import { queryDTO } from "../../../../../utils/query";
 
 export async function GET(
-    req: MedusaRequest,
+    req: MedusaRequest & {
+        vendor_id: string;
+        query: z.infer<typeof queryDTO>;
+    },
     res: MedusaResponse
 ) {
-    const vendor_id = req.headers["x-api-key"] as string;
-    const { q, skip, take } = req.query as { q?: string; skip?: string; take?: string; };
+    const vendor_id = req.vendor_id;
+    const { q, skip, take } = queryDTO.parse(req.query);
 
     const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 
     const data = await vendorService.getVendorCustomerGroups(vendor_id, {
         q,
-        skip: skip ? parseInt(skip) : undefined,
-        take: take ? parseInt(take) : undefined
+        skip,
+        take
     });
 
     res.json(data);
@@ -28,15 +32,12 @@ export async function GET(
 export async function POST(
     req: MedusaRequest & {
         body: z.infer<typeof CreateVendorCustomerGroupDto>;
+        vendor_id: string;
     },
     res: MedusaResponse
 ) {
     try {
-        const vendor_id = req.headers["x-api-vendor"] as string;
-
-        if (!vendor_id) {
-            throw new MedusaError(MedusaErrorTypes.INVALID_DATA, "X-API-VENDOR invalid!");
-        }
+        const vendor_id = req.vendor_id;
 
         const vendorService = container.resolve<VendorService>(VENDOR_MODULE);
 
