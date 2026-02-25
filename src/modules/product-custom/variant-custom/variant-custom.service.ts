@@ -20,7 +20,23 @@ class VariantCustomService extends MedusaService({}) {
         });
 
         return data;
+    }
 
+    async existingVariant(variantId: string) {
+        const query = this.getScopeQuery();
+
+        const { data } = await query.graph({
+            entity: "product_variant",
+            fields: ["id"],
+            filters: {
+                id: variantId
+            }
+        },
+            {
+                throwIfKeyNotFound: true
+            });
+
+        return data[0];
     }
 
     async getDetailProductVariant(Iitem: string) {
@@ -53,6 +69,26 @@ class VariantCustomService extends MedusaService({}) {
             status: "success",
             message: "Detail variant product",
             data: data[0]
+        };
+    }
+
+    async getInventoryVariant(productId: string, locationId: string) {
+        const query = this.getScopeQuery();
+
+        const { data } = await query.graph({
+            entity: "product",
+            fields: ["id", "variants.*", "variants.inventory_items.*"],
+            filters: {
+                id: productId,
+            }
+        }, {
+            throwIfKeyNotFound: true
+        });
+
+        return {
+            status: "success",
+            message: "Inventory variant",
+            data: data,
         };
     }
 }

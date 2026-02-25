@@ -1,6 +1,6 @@
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { StepResponse } from "@medusajs/framework/workflows-sdk";
-import { createProductsWorkflow } from "@medusajs/medusa/core-flows";
+import { createInventoryItemsWorkflow, createProductsWorkflow } from "@medusajs/medusa/core-flows";
 import { VENDOR_MODULE } from "../../../modules/vendor";
 import { LinkDefinition } from "@medusajs/framework/types";
 

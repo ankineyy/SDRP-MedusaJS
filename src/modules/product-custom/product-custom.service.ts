@@ -1,5 +1,5 @@
 import { container, MedusaRequest } from "@medusajs/framework";
-import { ContainerRegistrationKeys, MedusaError, MedusaErrorTypes, MedusaService } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, MedusaError, MedusaErrorTypes, MedusaService, QueryContext } from "@medusajs/framework/utils";
 
 class ProductCustomService extends MedusaService({}) {
 
@@ -33,10 +33,18 @@ class ProductCustomService extends MedusaService({}) {
 
         const { data } = await query.graph({
             entity: "product",
-            fields: ["*", "variants.*", "variants.inventory_items.*", "variants.inventory_items.inventory.*", "variants.inventory_items.inventory.location_levels.*", "variants.prices.*", "variants.options.*"],
+            fields: ["*", "variants.*", "variants.inventory_items.*", "variants.inventory_items.inventory.*", "variants.inventory_items.inventory.location_levels.*", "variants.prices.*", "variants.options.*", "variants.calculated_price.*"],
             filters: {
                 id: productId
-            }
+            },
+            context: {
+                variants: {
+                    calculated_price: QueryContext({
+                        currency_code: "vnd",
+                    }),
+                },
+            },
+
         });
 
 
